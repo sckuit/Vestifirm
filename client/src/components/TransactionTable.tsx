@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import type { AppSettings } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -16,6 +18,22 @@ interface TransactionTableProps {
 }
 
 export default function TransactionTable({ transactions, title = "Recent Transactions" }: TransactionTableProps) {
+  // Fetch app settings to get platform revenue rate
+  const { data: appSettings } = useQuery<AppSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  // Calculate platform fee based on transaction type and amount
+  const calculatePlatformFee = (type: string, amount: number): number => {
+    const platformRate = appSettings?.platformRevenueRate ? parseFloat(appSettings.platformRevenueRate) : 2.5;
+    
+    // Only calculate fees for deposits and withdrawals
+    if (type === "deposit" || type === "withdrawal") {
+      const transactionAmount = Math.abs(amount);
+      return (transactionAmount * platformRate) / 100;
+    }
+    return 0;
+  };
   const getTypeBadgeVariant = (type: Transaction["type"]) => {
     switch (type) {
       case "deposit":
@@ -52,6 +70,9 @@ export default function TransactionTable({ transactions, title = "Recent Transac
                   Amount
                 </th>
                 <th className="text-right py-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Fee
+                </th>
+                <th className="text-right py-3 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Balance
                 </th>
               </tr>
@@ -74,6 +95,12 @@ export default function TransactionTable({ transactions, title = "Recent Transac
                   </td>
                   <td className="py-3 px-4 text-sm font-mono tabular-nums text-right">
                     {transaction.amount >= 0 ? "+" : ""}${Math.abs(transaction.amount).toLocaleString()}
+                  </td>
+                  <td className="py-3 px-4 text-sm font-mono tabular-nums text-right text-muted-foreground">
+                    {(() => {
+                      const fee = calculatePlatformFee(transaction.type, transaction.amount);
+                      return fee > 0 ? `$${fee.toFixed(2)}` : "—";
+                    })()}
                   </td>
                   <td className="py-3 px-4 text-sm font-mono tabular-nums text-right font-medium">
                     ${transaction.balance.toLocaleString()}

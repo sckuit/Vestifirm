@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Transaction, User } from "@shared/schema";
+import type { Transaction, User, AppSettings } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowDown, ArrowUp, TrendingUp } from "lucide-react";
@@ -21,7 +21,24 @@ export default function AllTransactions() {
     queryKey: ["/api/transactions"],
   });
 
+  // Fetch app settings to get platform revenue rate
+  const { data: appSettings } = useQuery<AppSettings>({
+    queryKey: ["/api/settings"],
+  });
+
   const isAdminOrManager = currentUser?.role === "admin" || currentUser?.role === "manager";
+
+  // Calculate platform fee based on transaction type and amount
+  const calculatePlatformFee = (type: string, amount: string): number => {
+    const platformRate = appSettings?.platformRevenueRate ? parseFloat(appSettings.platformRevenueRate) : 2.5;
+    
+    // Only calculate fees for deposits and withdrawals
+    if (type === "deposit" || type === "withdrawal") {
+      const transactionAmount = Math.abs(parseFloat(amount));
+      return (transactionAmount * platformRate) / 100;
+    }
+    return 0;
+  };
 
   // Sort transactions by date (newest first)
   const sortedTransactions = [...transactions].sort((a, b) => 
@@ -121,6 +138,17 @@ export default function AllTransactions() {
                         maximumFractionDigits: 2,
                       })}
                     </p>
+                    {(() => {
+                      const fee = calculatePlatformFee(transaction.type, transaction.amount);
+                      return fee > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          Platform Fee: ${fee.toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </p>
+                      );
+                    })()}
                     <p className="text-sm text-muted-foreground">
                       Balance: $
                       {parseFloat(transaction.balanceAfter).toLocaleString(undefined, {
