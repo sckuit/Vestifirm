@@ -27,9 +27,9 @@ export default function LandingPage({ onCodeSubmit }: LandingPageProps) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-md flex flex-col items-center">
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center justify-center mb-12">
           {appSettings?.logoUrl ? (
-            <div className="w-12 h-12 rounded-md flex items-center justify-center overflow-hidden bg-background border">
+            <div className="w-32 h-32 rounded-md flex items-center justify-center overflow-hidden bg-background border">
               <img
                 src={appSettings.logoUrl}
                 alt="Logo"
@@ -37,16 +37,13 @@ export default function LandingPage({ onCodeSubmit }: LandingPageProps) {
               />
             </div>
           ) : (
-            <div className="w-12 h-12 rounded-md bg-primary flex items-center justify-center">
-              <TrendingUp className="w-7 h-7 text-primary-foreground" />
+            <div className="w-32 h-32 rounded-md bg-primary flex items-center justify-center">
+              <TrendingUp className="w-20 h-20 text-primary-foreground" />
             </div>
           )}
-          <h1 className="text-3xl font-semibold text-foreground">
-            {appSettings?.appName || "Vestifirm"}
-          </h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="w-full max-w-sm mt-12">
+        <form onSubmit={handleSubmit} className="w-full max-w-sm">
           <div className="space-y-4">
             <div>
               <Input
