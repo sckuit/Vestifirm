@@ -11,7 +11,8 @@ import UserDashboard from "./components/UserDashboard";
 import AdminDashboard from "./components/AdminDashboard";
 import ReferralDashboard from "./components/ReferralDashboard";
 import AdminSettings from "./components/AdminSettings";
-import TransactionTable from "./components/TransactionTable";
+import TradeSymbols from "./components/TradeSymbols";
+import AllTransactions from "./components/AllTransactions";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -161,36 +162,49 @@ function AppContent() {
   const renderDashboardContent = () => {
     if (!user) return null;
 
+    // Admin-specific pages
     if (user.role === "admin") {
       if (currentPage === "settings") {
         return <AdminSettings />;
       }
-      return <AdminDashboard />;
+      if (currentPage === "symbols") {
+        return <TradeSymbols />;
+      }
+      if (currentPage === "dashboard") {
+        return <AdminDashboard />;
+      }
     }
 
+    // Manager-specific pages
+    if (user.role === "manager") {
+      if (currentPage === "symbols") {
+        return <TradeSymbols />;
+      }
+      if (currentPage === "dashboard") {
+        return <AdminDashboard />;
+      }
+    }
+
+    // User-specific pages
     if (user.role === "user") {
       if (currentPage === "referrals") {
         return <ReferralDashboard />;
       }
-      if (currentPage === "transactions") {
-        const mockTransactions = [
-          { id: "1", date: "2025-10-28", type: "deposit" as const, amount: 5000, balance: 124532 },
-          { id: "2", date: "2025-10-27", type: "trade" as const, symbol: "AAPL", amount: -2500, balance: 119532 },
-          { id: "3", date: "2025-10-25", type: "withdrawal" as const, amount: -1000, balance: 122032 },
-          { id: "4", date: "2025-10-24", type: "trade" as const, symbol: "GOOGL", amount: -3200, balance: 123032 },
-          { id: "5", date: "2025-10-22", type: "deposit" as const, amount: 10000, balance: 126232 },
-          { id: "6", date: "2025-10-20", type: "trade" as const, symbol: "MSFT", amount: -1500, balance: 116232 },
-        ];
-        return (
-          <div className="p-6">
-            <h1 className="text-3xl font-semibold mb-6">All Transactions</h1>
-            <TransactionTable transactions={mockTransactions} title="Transaction History" />
-          </div>
-        );
+      if (currentPage === "dashboard") {
+        return <UserDashboard />;
       }
+    }
+
+    // Shared pages for all roles
+    if (currentPage === "transactions") {
+      return <AllTransactions />;
+    }
+    
+    if (currentPage === "portfolio") {
       return <UserDashboard />;
     }
 
+    // Default dashboard for all roles
     return <UserDashboard />;
   };
 

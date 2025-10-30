@@ -1,23 +1,77 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { AppSettings } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Upload } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminSettings() {
+  const { toast } = useToast();
   const [settings, setSettings] = useState({
     appName: "Vestifirm",
     tagline: "Track Your Financial Future",
     contactEmail: "support@vestifirm.com",
     contactPhone: "+1 (555) 123-4567",
     description: "Secure, professional portfolio management for invitation holders",
+    logoUrl: null as string | null,
+  });
+
+  // Fetch app settings
+  const { data: appSettings, isLoading } = useQuery<AppSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  // Update local state when data is fetched
+  useEffect(() => {
+    if (appSettings) {
+      setSettings({
+        appName: appSettings.appName,
+        tagline: appSettings.tagline,
+        contactEmail: appSettings.contactEmail || "",
+        contactPhone: appSettings.contactPhone || "",
+        description: appSettings.description || "",
+        logoUrl: appSettings.logoUrl,
+      });
+    }
+  }, [appSettings]);
+
+  // Update settings mutation
+  const updateSettingsMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("PATCH", "/api/settings", settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({
+        title: "Success",
+        description: "Settings updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   const handleSave = () => {
-    console.log("Saving settings:", settings);
+    updateSettingsMutation.mutate();
   };
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <p className="text-muted-foreground">Loading settings...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -116,14 +170,8 @@ export default function AdminSettings() {
           <CardContent className="space-y-4">
             <div className="border-2 border-dashed rounded-md p-8 text-center hover-elevate cursor-pointer">
               <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-sm font-medium mb-1">Click to upload logo</p>
-              <p className="text-xs text-muted-foreground">PNG, JPG or SVG (max. 2MB)</p>
-              <input
-                type="file"
-                className="hidden"
-                accept="image/*"
-                data-testid="input-logo-upload"
-              />
+              <p className="text-sm font-medium mb-1">Logo upload coming soon</p>
+              <p className="text-xs text-muted-foreground">File upload functionality will be added in a future update</p>
             </div>
           </CardContent>
         </Card>
@@ -134,8 +182,9 @@ export default function AdminSettings() {
           onClick={handleSave}
           data-testid="button-save-settings"
           size="lg"
+          disabled={updateSettingsMutation.isPending}
         >
-          Save Changes
+          {updateSettingsMutation.isPending ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </div>
