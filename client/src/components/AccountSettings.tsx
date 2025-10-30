@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -56,20 +56,26 @@ export default function AccountSettings() {
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: user?.name || "",
-      email: user?.email || "",
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-    values: {
-      name: user?.name || "",
-      email: user?.email || "",
+      name: "",
+      email: "",
       currentPassword: "",
       newPassword: "",
       confirmPassword: "",
     },
   });
+
+  // Reset form when user data loads
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        name: user.name,
+        email: user.email,
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    }
+  }, [user, form]);
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: ProfileFormData) => {
