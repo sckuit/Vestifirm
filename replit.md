@@ -55,6 +55,8 @@ All backend features have been implemented and tested end-to-end:
 9. **Analytics** - Metrics and insights
    - GET /api/analytics/platform - Platform-wide metrics (admin/manager)
    - GET /api/analytics/user - Personal portfolio analytics
+   - GET /api/analytics/trends - User transaction trends with volume and balance data
+   - GET /api/analytics/financials - Admin platform financial metrics with per-user summaries (admin only)
 
 ### Frontend Integration - ✅ COMPLETE
 - Frontend successfully connected to backend API
@@ -118,6 +120,21 @@ All role-based dashboards have been implemented and tested:
    - Contact information: email, phone
    - Logo upload support (not yet implemented)
 
+7. **Trends Analytics (TrendsPage.tsx)**
+   - Accessible to all authenticated user roles
+   - Transaction Volume Chart: Bar chart showing transaction count over time
+   - Balance Progression Chart: Line chart displaying portfolio balance history
+   - Uses Recharts for data visualization
+   - Real-time data from /api/analytics/trends endpoint
+
+8. **Platform Financials (FinancialsPage.tsx)**
+   - Admin only access
+   - Platform-wide financial metrics: Total AUM, Deposits, Withdrawals, Platform PNL, Revenue
+   - User financial table with sortable columns: User, Balance, Deposits, Withdrawals, Trades, PNL
+   - CSV export functionality for financial data
+   - Revenue breakdown by fee type
+   - Uses /api/analytics/financials endpoint
+
 ### Test Results
 End-to-end comprehensive testing: ✅ PASSED (October 30, 2025)
 - Admin login and dashboard: ✅ Working
@@ -133,11 +150,16 @@ End-to-end comprehensive testing: ✅ PASSED (October 30, 2025)
 - All API endpoints returning correct data: ✅ Verified
 - Toast notifications for user feedback: ✅ Working
 - Real-time cache invalidation: ✅ Working
+- Trends page charts (volume and balance): ✅ Working
+- Admin financials page with metrics and user table: ✅ Working
+- CSV export functionality: ✅ Working (downloads vestifirm-financials-YYYY-MM-DD.csv)
+- Table sorting by column headers: ✅ Working (tested with Balance column)
 
 Critical bug fixes:
 - Fixed transaction routing: "Transactions" page now renders AllTransactions component
 - Fixed balance calculation: Now uses analytics.currentBalance instead of transactions[0]
 - Added loading states to AdminDashboard analytics to prevent showing zero values during load
+- Fixed financial metrics calculation: Transactions are now sorted by date descending before deriving currentBalance to ensure accurate PNL calculations
 
 ## System Architecture
 
