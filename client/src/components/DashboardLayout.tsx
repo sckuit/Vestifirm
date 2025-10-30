@@ -14,6 +14,7 @@ import {
   BarChart3,
   DollarSign,
   Menu,
+  Ticket,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,6 +70,7 @@ export default function DashboardLayout({
     if (userRole === "admin" || userRole === "manager") {
       baseItems.push(
         { title: "Users", icon: Users, url: "users" },
+        { title: "Invitation Codes", icon: Ticket, url: "invitation-codes" },
         { title: "Trade Symbols", icon: TrendingUp, url: "symbols" }
       );
     }

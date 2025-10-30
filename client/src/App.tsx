@@ -18,6 +18,7 @@ import FinancialsPage from "./components/FinancialsPage";
 import UserManager from "./components/UserManager";
 import ManagerPortfolio from "./components/ManagerPortfolio";
 import AccountSettings from "./components/AccountSettings";
+import InvitationCodeManagement from "./components/InvitationCodeManagement";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -183,6 +184,9 @@ function AppContent() {
       if (currentPage === "users") {
         return <UserManager />;
       }
+      if (currentPage === "invitation-codes") {
+        return <InvitationCodeManagement />;
+      }
       if (currentPage === "dashboard") {
         return <AdminDashboard />;
       }
@@ -195,6 +199,9 @@ function AppContent() {
       }
       if (currentPage === "users") {
         return <UserManager />;
+      }
+      if (currentPage === "invitation-codes") {
+        return <InvitationCodeManagement />;
       }
       if (currentPage === "portfolio") {
         return <ManagerPortfolio />;

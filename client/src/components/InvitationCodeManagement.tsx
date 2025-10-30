@@ -81,15 +81,13 @@ export default function InvitationCodeManagement() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InvitationCodeFormData) => {
-      return apiRequest("/api/invitation-codes", {
-        method: "POST",
-        body: JSON.stringify({
-          code: data.code,
-          role: data.role,
-          maxUses: data.maxUses,
-          expiresAt: data.expiresAt || null,
-        }),
+      const res = await apiRequest("POST", "/api/invitation-codes", {
+        code: data.code,
+        role: data.role,
+        maxUses: data.maxUses,
+        expiresAt: data.expiresAt || null,
       });
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitation-codes"] });
@@ -111,16 +109,14 @@ export default function InvitationCodeManagement() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: InvitationCodeFormData }) => {
-      return apiRequest(`/api/invitation-codes/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          code: data.code,
-          role: data.role,
-          maxUses: data.maxUses,
-          status: data.status,
-          expiresAt: data.expiresAt || null,
-        }),
+      const res = await apiRequest("PATCH", `/api/invitation-codes/${id}`, {
+        code: data.code,
+        role: data.role,
+        maxUses: data.maxUses,
+        status: data.status,
+        expiresAt: data.expiresAt || null,
       });
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitation-codes"] });
@@ -143,9 +139,8 @@ export default function InvitationCodeManagement() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/invitation-codes/${id}`, {
-        method: "DELETE",
-      });
+      const res = await apiRequest("DELETE", `/api/invitation-codes/${id}`);
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitation-codes"] });
