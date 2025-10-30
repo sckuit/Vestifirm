@@ -36,8 +36,11 @@ export interface IStorage {
   
   // Invitation code operations
   getInvitationCode(code: string): Promise<InvitationCode | undefined>;
+  getInvitationCodeById(id: string): Promise<InvitationCode | undefined>;
   createInvitationCode(invCode: InsertInvitationCode): Promise<InvitationCode>;
   getAllInvitationCodes(): Promise<InvitationCode[]>;
+  updateInvitationCode(id: string, updates: Partial<InsertInvitationCode>): Promise<InvitationCode | undefined>;
+  deleteInvitationCode(id: string): Promise<boolean>;
   incrementCodeUsage(code: string): Promise<InvitationCode | undefined>;
   
   // Portfolio operations
@@ -130,6 +133,21 @@ export class DbStorage implements IStorage {
       .where(eq(invitationCodes.code, code))
       .returning();
     return result[0];
+  }
+
+  async getInvitationCodeById(id: string): Promise<InvitationCode | undefined> {
+    const result = await db.select().from(invitationCodes).where(eq(invitationCodes.id, id)).limit(1);
+    return result[0];
+  }
+
+  async updateInvitationCode(id: string, updates: Partial<InsertInvitationCode>): Promise<InvitationCode | undefined> {
+    const result = await db.update(invitationCodes).set(updates).where(eq(invitationCodes.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteInvitationCode(id: string): Promise<boolean> {
+    const result = await db.delete(invitationCodes).where(eq(invitationCodes.id, id)).returning();
+    return result.length > 0;
   }
 
   // Portfolio operations
