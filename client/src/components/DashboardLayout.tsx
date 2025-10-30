@@ -1,18 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { AppSettings } from "@shared/schema";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   LayoutDashboard,
@@ -25,6 +13,7 @@ import {
   LogOut,
   BarChart3,
   DollarSign,
+  Menu,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -53,7 +43,8 @@ export default function DashboardLayout({
   onNavigate,
   onLogout,
 }: DashboardLayoutProps) {
-  // Fetch app settings for logo
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
   const { data: appSettings } = useQuery<AppSettings>({
     queryKey: ["/api/settings"],
   });
@@ -92,92 +83,112 @@ export default function DashboardLayout({
     return baseItems;
   };
 
-  const style = {
-    "--sidebar-width": "16rem",
-    "--sidebar-width-icon": "3rem",
-  };
+  const menuItems = getMenuItems();
 
   return (
-    <SidebarProvider defaultOpen={true} style={style as React.CSSProperties}>
-      <div className="flex h-screen w-full">
-        <Sidebar collapsible="icon" variant="sidebar">
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel className="flex items-center gap-2 px-4 py-4">
-                {appSettings?.logoUrl ? (
-                  <div className="w-8 h-8 rounded-md flex items-center justify-center overflow-hidden bg-background border">
-                    <img
-                      src={appSettings.logoUrl}
-                      alt="Logo"
-                      className="max-w-full max-h-full object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-primary-foreground" />
-                  </div>
-                )}
-                <span className="text-lg font-semibold">{appSettings?.appName || "Vestifirm"}</span>
-              </SidebarGroupLabel>
-              <SidebarGroupContent className="px-2">
-                <SidebarMenu>
-                  {getMenuItems().map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton
-                        onClick={() => onNavigate(item.url)}
-                        isActive={currentPage === item.url}
-                        data-testid={`nav-${item.url}`}
-                        className="hover-elevate"
-                      >
-                        <item.icon className="w-5 h-5" />
-                        <span>{item.title}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-        </Sidebar>
-
-        <div className="flex flex-col flex-1">
-          <header className="flex items-center justify-between px-6 py-4 border-b">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
-            
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="flex items-center gap-2 hover-elevate"
-                  data-testid="button-user-menu"
-                >
-                  <Avatar className="w-8 h-8">
-                    <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-                      {userName.substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="text-left hidden sm:block">
-                    <p className="text-sm font-medium">{userName}</p>
-                    <p className="text-xs text-muted-foreground capitalize">{userRole}</p>
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onLogout} data-testid="button-logout">
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Sign Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </header>
-
-          <main className="flex-1 overflow-auto bg-background">
-            {children}
-          </main>
+    <div className="flex h-screen w-full overflow-hidden">
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "bg-sidebar text-sidebar-foreground flex flex-col border-r transition-all duration-300 ease-in-out",
+          sidebarOpen ? "w-64" : "w-16",
+          "relative z-50"
+        )}
+        data-testid="sidebar"
+      >
+        {/* Logo Section */}
+        <div className="flex items-center gap-3 px-4 py-4 border-b">
+          {appSettings?.logoUrl ? (
+            <div className="w-8 h-8 rounded-md flex items-center justify-center overflow-hidden bg-background border flex-shrink-0">
+              <img
+                src={appSettings.logoUrl}
+                alt="Logo"
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center flex-shrink-0">
+              <TrendingUp className="w-5 h-5 text-primary-foreground" />
+            </div>
+          )}
+          {sidebarOpen && (
+            <span className="text-lg font-semibold whitespace-nowrap">
+              {appSettings?.appName || "Vestifirm"}
+            </span>
+          )}
         </div>
+
+        {/* Menu Items */}
+        <nav className="flex-1 overflow-y-auto p-2">
+          <div className="space-y-1">
+            {menuItems.map((item) => (
+              <button
+                key={item.title}
+                onClick={() => onNavigate(item.url)}
+                data-testid={`nav-${item.url}`}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors hover-elevate active-elevate-2",
+                  currentPage === item.url
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <item.icon className="w-5 h-5 flex-shrink-0" />
+                {sidebarOpen && <span className="whitespace-nowrap">{item.title}</span>}
+              </button>
+            ))}
+          </div>
+        </nav>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex flex-col flex-1 min-w-0">
+        {/* Header */}
+        <header className="flex items-center justify-between px-6 py-4 border-b bg-background">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            data-testid="button-sidebar-toggle"
+            className="hover-elevate active-elevate-2"
+          >
+            <Menu className="w-5 h-5" />
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="flex items-center gap-2 hover-elevate"
+                data-testid="button-user-menu"
+              >
+                <Avatar className="w-8 h-8">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                    {userName.substring(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="text-left hidden sm:block">
+                  <p className="text-sm font-medium">{userName}</p>
+                  <p className="text-xs text-muted-foreground capitalize">{userRole}</p>
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onLogout} data-testid="button-logout">
+                <LogOut className="w-4 h-4 mr-2" />
+                Sign Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-auto bg-background">
+          {children}
+        </main>
       </div>
-    </SidebarProvider>
+    </div>
   );
 }
