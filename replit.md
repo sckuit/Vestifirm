@@ -11,6 +11,8 @@ Preferred communication style: Simple, everyday language.
 ### Frontend Architecture
 - **Technology Stack:** React 18, TypeScript, Vite, TanStack Query (React Query), shadcn/ui (built on Radix UI), Tailwind CSS.
 - **Design System:** Carbon Design System principles, IBM Plex Sans/Mono fonts, HSL-based custom color tokens, Tailwind spacing scale, "New York" style variant from shadcn/ui.
+- **Theme System:** Dark mode enabled by default with custom grayscale palette (50: #F1F3F2 to 950: #0C0E0C), ThemeProvider with localStorage persistence, no-flash loading via useLayoutEffect.
+- **Color Palette:** WCAG AA compliant (all buttons ≥4.5:1 contrast), layered visual hierarchy (background 5% → sidebar 10% → cards 14% → inputs 23% → borders 32%), money-themed accent colors (green primary at 26% lightness, gold accent at 60% lightness).
 - **State Management:** Client-side state via React hooks, server state via React Query. Session-based authentication.
 - **Routing:** Client-side routing with conditional rendering in `App.tsx` for role-based views.
 
