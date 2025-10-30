@@ -21,6 +21,8 @@ import {
   Share2,
   TrendingUp,
   LogOut,
+  BarChart3,
+  DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,7 +59,8 @@ export default function DashboardLayout({
     if (userRole === "user" || userRole === "manager" || userRole === "admin") {
       baseItems.push(
         { title: "Portfolio", icon: Wallet, url: "portfolio" },
-        { title: "Transactions", icon: ArrowLeftRight, url: "transactions" }
+        { title: "Transactions", icon: ArrowLeftRight, url: "transactions" },
+        { title: "Trends", icon: BarChart3, url: "trends" }
       );
     }
 
@@ -73,7 +76,10 @@ export default function DashboardLayout({
     }
 
     if (userRole === "admin") {
-      baseItems.push({ title: "Settings", icon: Settings, url: "settings" });
+      baseItems.push(
+        { title: "Financials", icon: DollarSign, url: "financials" },
+        { title: "Settings", icon: Settings, url: "settings" }
+      );
     }
 
     return baseItems;

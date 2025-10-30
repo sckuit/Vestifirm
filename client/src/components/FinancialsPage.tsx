@@ -1,0 +1,323 @@
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Download, DollarSign, TrendingUp, Users, ArrowUpCircle } from "lucide-react";
+import { useState } from "react";
+
+interface UserFinancial {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
+  currentBalance: number;
+  totalDeposits: number;
+  totalWithdrawals: number;
+  totalTrades: number;
+  pnl: number;
+  transactionCount: number;
+}
+
+interface FinancialsData {
+  platformMetrics: {
+    totalAUM: number;
+    totalDeposits: number;
+    totalWithdrawals: number;
+    totalPNL: number;
+    totalRevenue: number;
+    totalUsers: number;
+    activeUsers: number;
+    totalTransactions: number;
+  };
+  userFinancials: UserFinancial[];
+}
+
+export default function FinancialsPage() {
+  const [sortField, setSortField] = useState<keyof UserFinancial>("currentBalance");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+
+  const { data: financials, isLoading } = useQuery<FinancialsData>({
+    queryKey: ["/api/analytics/financials"],
+  });
+
+  const handleSort = (field: keyof UserFinancial) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("desc");
+    }
+  };
+
+  const exportToCSV = () => {
+    if (!financials) return;
+
+    const headers = [
+      "User Name",
+      "Email",
+      "Role",
+      "Current Balance",
+      "Total Deposits",
+      "Total Withdrawals",
+      "Total Trades",
+      "PNL",
+      "Transaction Count"
+    ];
+
+    const rows = financials.userFinancials.map(user => [
+      user.userName,
+      user.userEmail,
+      user.userRole,
+      user.currentBalance.toFixed(2),
+      user.totalDeposits.toFixed(2),
+      user.totalWithdrawals.toFixed(2),
+      user.totalTrades,
+      user.pnl.toFixed(2),
+      user.transactionCount
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(row => row.join(","))
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `vestifirm-financials-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-semibold mb-2">Platform Financials</h1>
+          <p className="text-muted-foreground">Loading financial data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!financials) {
+    return (
+      <div className="p-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-semibold mb-2">Platform Financials</h1>
+          <p className="text-muted-foreground">No financial data available.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const sortedUsers = [...financials.userFinancials].sort((a, b) => {
+    const aVal = a[sortField];
+    const bVal = b[sortField];
+    
+    if (typeof aVal === "number" && typeof bVal === "number") {
+      return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
+    }
+    
+    return sortDirection === "asc" 
+      ? String(aVal).localeCompare(String(bVal))
+      : String(bVal).localeCompare(String(aVal));
+  });
+
+  const metrics = [
+    {
+      label: "Total AUM",
+      value: `$${financials.platformMetrics.totalAUM.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      icon: DollarSign,
+      color: "text-green-600",
+    },
+    {
+      label: "Platform Revenue",
+      value: `$${financials.platformMetrics.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      icon: TrendingUp,
+      color: "text-blue-600",
+    },
+    {
+      label: "Total PNL",
+      value: `$${financials.platformMetrics.totalPNL.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      icon: ArrowUpCircle,
+      color: financials.platformMetrics.totalPNL >= 0 ? "text-green-600" : "text-red-600",
+    },
+    {
+      label: "Active Users",
+      value: `${financials.platformMetrics.activeUsers} / ${financials.platformMetrics.totalUsers}`,
+      icon: Users,
+      color: "text-primary",
+    },
+  ];
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold mb-2">Platform Financials</h1>
+          <p className="text-muted-foreground">
+            Comprehensive financial analytics and user metrics
+          </p>
+        </div>
+        <Button 
+          onClick={exportToCSV}
+          variant="outline"
+          className="gap-2"
+          data-testid="button-export-csv"
+        >
+          <Download className="w-4 h-4" />
+          Export CSV
+        </Button>
+      </div>
+
+      {/* Platform Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {metrics.map((metric) => (
+          <Card key={metric.label}>
+            <CardContent className="p-6">
+              <div className="flex items-center gap-4">
+                <div className={`p-3 rounded-lg bg-muted ${metric.color}`}>
+                  <metric.icon className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">{metric.label}</p>
+                  <p className="text-2xl font-semibold font-mono">{metric.value}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Revenue Breakdown */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Revenue Breakdown</CardTitle>
+          <CardDescription>Platform fees calculated at 1% on all transactions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 rounded-lg border">
+              <p className="text-sm text-muted-foreground">Total Deposits</p>
+              <p className="text-xl font-semibold font-mono text-green-600">
+                ${financials.platformMetrics.totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="p-4 rounded-lg border">
+              <p className="text-sm text-muted-foreground">Total Withdrawals</p>
+              <p className="text-xl font-semibold font-mono text-red-600">
+                ${financials.platformMetrics.totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="p-4 rounded-lg border">
+              <p className="text-sm text-muted-foreground">Total Transactions</p>
+              <p className="text-xl font-semibold font-mono">
+                {financials.platformMetrics.totalTransactions.toLocaleString()}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* User Financial Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>User Financial Summary</CardTitle>
+          <CardDescription>
+            Detailed financial data for all users (click column headers to sort)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b">
+                  <th 
+                    className="text-left p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("userName")}
+                  >
+                    User {sortField === "userName" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                  <th 
+                    className="text-left p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("userRole")}
+                  >
+                    Role {sortField === "userRole" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                  <th 
+                    className="text-right p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("currentBalance")}
+                  >
+                    Balance {sortField === "currentBalance" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                  <th 
+                    className="text-right p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("totalDeposits")}
+                  >
+                    Deposits {sortField === "totalDeposits" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                  <th 
+                    className="text-right p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("totalWithdrawals")}
+                  >
+                    Withdrawals {sortField === "totalWithdrawals" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                  <th 
+                    className="text-right p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("totalTrades")}
+                  >
+                    Trades {sortField === "totalTrades" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                  <th 
+                    className="text-right p-3 cursor-pointer hover-elevate"
+                    onClick={() => handleSort("pnl")}
+                  >
+                    PNL {sortField === "pnl" && (sortDirection === "asc" ? "↑" : "↓")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedUsers.map((user) => (
+                  <tr 
+                    key={user.userId} 
+                    className="border-b hover-elevate"
+                    data-testid={`user-financial-${user.userId}`}
+                  >
+                    <td className="p-3">
+                      <div>
+                        <p className="font-medium">{user.userName}</p>
+                        <p className="text-sm text-muted-foreground">{user.userEmail}</p>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <Badge variant="outline" className="capitalize">
+                        {user.userRole}
+                      </Badge>
+                    </td>
+                    <td className="p-3 text-right font-mono">
+                      ${user.currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="p-3 text-right font-mono text-green-600">
+                      ${user.totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="p-3 text-right font-mono text-red-600">
+                      ${user.totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="p-3 text-right font-mono">
+                      {user.totalTrades}
+                    </td>
+                    <td className={`p-3 text-right font-mono ${user.pnl >= 0 ? "text-green-600" : "text-red-600"}`}>
+                      {user.pnl >= 0 ? "+" : ""}${user.pnl.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

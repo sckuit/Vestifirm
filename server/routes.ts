@@ -541,6 +541,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get user trends data for charts
+  app.get("/api/analytics/trends", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const transactions = await storage.getUserTransactions(req.session.userId!);
+      
+      // Sort transactions by date (oldest first for trend calculation)
+      const sortedTransactions = [...transactions].sort((a, b) => 
+        new Date(a.transactionDate).getTime() - new Date(b.transactionDate).getTime()
+      );
+
+      // Group transactions by date for volume chart
+      const volumeByDate = new Map<string, { date: string; deposits: number; withdrawals: number; trades: number }>();
+      
+      sortedTransactions.forEach(t => {
+        const date = new Date(t.transactionDate).toISOString().split('T')[0];
+        const existing = volumeByDate.get(date) || { date, deposits: 0, withdrawals: 0, trades: 0 };
+        
+        if (t.type === "deposit") existing.deposits++;
+        if (t.type === "withdrawal") existing.withdrawals++;
+        if (t.type === "trade") existing.trades++;
+        
+        volumeByDate.set(date, existing);
+      });
+
+      // Balance progression for line chart
+      const balanceHistory = sortedTransactions.map(t => ({
+        date: new Date(t.transactionDate).toISOString().split('T')[0],
+        balance: parseFloat(t.balanceAfter),
+        timestamp: new Date(t.transactionDate).toISOString(),
+      }));
+
+      res.json({
+        volumeData: Array.from(volumeByDate.values()),
+        balanceData: balanceHistory,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Get admin financials data
+  app.get("/api/analytics/financials", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      const allTransactions = await storage.getAllTransactions();
+      
+      // Calculate per-user financial data
+      const userFinancials = users.map(user => {
+        const userTransactions = allTransactions.filter(t => t.userId === user.id);
+        
+        // Sort transactions by date descending to get the most recent balance
+        const sortedTransactions = [...userTransactions].sort((a, b) => 
+          new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+        );
+        
+        const deposits = userTransactions.filter(t => t.type === "deposit");
+        const withdrawals = userTransactions.filter(t => t.type === "withdrawal");
+        const trades = userTransactions.filter(t => t.type === "trade");
+        
+        const totalDeposits = deposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+        const totalWithdrawals = Math.abs(withdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
+        const currentBalance = sortedTransactions.length > 0 ? parseFloat(sortedTransactions[0].balanceAfter) : 0;
+        
+        // PNL = current balance - (deposits - withdrawals)
+        const pnl = currentBalance - (totalDeposits - totalWithdrawals);
+        
+        return {
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
+          userRole: user.role,
+          currentBalance,
+          totalDeposits,
+          totalWithdrawals,
+          totalTrades: trades.length,
+          pnl,
+          transactionCount: userTransactions.length,
+        };
+      });
+
+      // Platform-wide metrics
+      const totalAUM = userFinancials.reduce((sum, u) => sum + u.currentBalance, 0);
+      const totalDeposits = userFinancials.reduce((sum, u) => sum + u.totalDeposits, 0);
+      const totalWithdrawals = userFinancials.reduce((sum, u) => sum + u.totalWithdrawals, 0);
+      const totalPNL = userFinancials.reduce((sum, u) => sum + u.pnl, 0);
+      
+      // Assume 1% platform fee on all transactions for revenue tracking
+      const platformFeeRate = 0.01;
+      const totalRevenue = allTransactions.reduce((sum, t) => 
+        sum + Math.abs(parseFloat(t.amount)) * platformFeeRate, 0
+      );
+
+      res.json({
+        platformMetrics: {
+          totalAUM,
+          totalDeposits,
+          totalWithdrawals,
+          totalPNL,
+          totalRevenue,
+          totalUsers: users.length,
+          activeUsers: users.filter(u => u.status === "active").length,
+          totalTransactions: allTransactions.length,
+        },
+        userFinancials: userFinancials.sort((a, b) => b.currentBalance - a.currentBalance),
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

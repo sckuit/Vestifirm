@@ -13,6 +13,8 @@ import ReferralDashboard from "./components/ReferralDashboard";
 import AdminSettings from "./components/AdminSettings";
 import TradeSymbols from "./components/TradeSymbols";
 import AllTransactions from "./components/AllTransactions";
+import TrendsPage from "./components/TrendsPage";
+import FinancialsPage from "./components/FinancialsPage";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -167,6 +169,9 @@ function AppContent() {
       if (currentPage === "settings") {
         return <AdminSettings />;
       }
+      if (currentPage === "financials") {
+        return <FinancialsPage />;
+      }
       if (currentPage === "symbols") {
         return <TradeSymbols />;
       }
@@ -198,6 +203,10 @@ function AppContent() {
     // Shared pages for all roles
     if (currentPage === "transactions") {
       return <AllTransactions />;
+    }
+    
+    if (currentPage === "trends") {
+      return <TrendsPage />;
     }
     
     if (currentPage === "portfolio") {
