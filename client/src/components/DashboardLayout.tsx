@@ -87,7 +87,7 @@ export default function DashboardLayout({
   return (
     <SidebarProvider style={style as React.CSSProperties}>
       <div className="flex h-screen w-full">
-        <Sidebar>
+        <Sidebar collapsible="icon">
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel className="flex items-center gap-2 px-4 py-4">
