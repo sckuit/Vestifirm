@@ -1,13 +1,545 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { hashPassword, comparePassword, requireAuth, requireRole } from "./auth";
+import { z } from "zod";
+import { randomBytes } from "crypto";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // ===== Auth Routes =====
+  
+  // Check invitation code and determine action (signin or signup)
+  app.post("/api/auth/check-code", async (req: Request, res: Response) => {
+    try {
+      const { code } = req.body;
+      
+      if (!code) {
+        return res.status(400).json({ message: "Invitation code is required" });
+      }
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      const invitationCode = await storage.getInvitationCode(code);
+      
+      if (!invitationCode) {
+        return res.status(404).json({ message: "Invalid invitation code" });
+      }
+
+      if (invitationCode.status !== "active") {
+        return res.status(400).json({ message: "This invitation code is no longer active" });
+      }
+
+      if (invitationCode.currentUses >= invitationCode.maxUses) {
+        return res.status(400).json({ message: "This invitation code has reached its usage limit" });
+      }
+
+      // Determine action based on role
+      const action = invitationCode.role === "invitee" ? "signup" : "signin";
+      
+      res.json({
+        action,
+        role: invitationCode.role,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Sign up new user
+  app.post("/api/auth/signup", async (req: Request, res: Response) => {
+    try {
+      const { email, password, name, code } = req.body;
+      
+      if (!email || !password || !name || !code) {
+        return res.status(400).json({ message: "All fields are required" });
+      }
+
+      // Verify invitation code
+      const invitationCode = await storage.getInvitationCode(code);
+      
+      if (!invitationCode || invitationCode.status !== "active") {
+        return res.status(400).json({ message: "Invalid or inactive invitation code" });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User with this email already exists" });
+      }
+
+      // Hash password
+      const passwordHash = await hashPassword(password);
+
+      // Determine user status based on role
+      const status = invitationCode.role === "invitee" ? "pending" : "active";
+
+      // Create user
+      const user = await storage.createUser({
+        email,
+        passwordHash,
+        name,
+        role: invitationCode.role,
+        status,
+        referralCode: invitationCode.role === "user" ? `USER${randomBytes(4).toString('hex').toUpperCase()}` : null,
+      });
+
+      // Increment code usage
+      await storage.incrementCodeUsage(code);
+
+      // Create session for non-invitee users
+      if (status === "active") {
+        req.session.userId = user.id;
+      }
+
+      res.json({
+        message: status === "pending" 
+          ? "Account created successfully. Awaiting approval from admin." 
+          : "Account created successfully",
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          status: user.status,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Sign in existing user
+  app.post("/api/auth/signin", async (req: Request, res: Response) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      // Find user
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      // Check if user status is active
+      if (user.status !== "active") {
+        return res.status(403).json({ 
+          message: user.status === "pending" 
+            ? "Your account is pending approval" 
+            : "Your account has been rejected"
+        });
+      }
+
+      // Verify password
+      const isValidPassword = await comparePassword(password, user.passwordHash);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      // Create session
+      req.session.userId = user.id;
+
+      res.json({
+        message: "Signed in successfully",
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          status: user.status,
+          referralCode: user.referralCode,
+          referralPoints: user.referralPoints,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Sign out
+  app.post("/api/auth/signout", (req: Request, res: Response) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Failed to sign out" });
+      }
+      res.json({ message: "Signed out successfully" });
+    });
+  });
+
+  // Get current user
+  app.get("/api/auth/me", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        status: user.status,
+        referralCode: user.referralCode,
+        referralPoints: user.referralPoints,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Invitation Code Routes (Admin/Manager only) =====
+  
+  // Get all invitation codes
+  app.get("/api/invitation-codes", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const codes = await storage.getAllInvitationCodes();
+      res.json(codes);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create invitation code
+  app.post("/api/invitation-codes", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { code, role, maxUses, expiresAt } = req.body;
+      
+      if (!code || !role) {
+        return res.status(400).json({ message: "Code and role are required" });
+      }
+
+      const newCode = await storage.createInvitationCode({
+        code,
+        role,
+        maxUses: maxUses || 1,
+        status: "active",
+        createdBy: req.session.userId!,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+      });
+
+      res.json(newCode);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== User Management Routes (Admin/Manager only) =====
+  
+  // Get all users
+  app.get("/api/users", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users.map(u => ({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        status: u.status,
+        referralPoints: u.referralPoints,
+        createdAt: u.createdAt,
+      })));
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Approve/reject invitee
+  app.patch("/api/users/:id/status", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (!["active", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      const user = await storage.updateUserStatus(id, status);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(user);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Portfolio Routes =====
+  
+  // Get user's portfolios
+  app.get("/api/portfolios", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const portfolios = await storage.getUserPortfolios(req.session.userId!);
+      res.json(portfolios);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create portfolio
+  app.post("/api/portfolios", requireRole("admin", "manager", "user"), async (req: Request, res: Response) => {
+    try {
+      const { name } = req.body;
+      
+      if (!name) {
+        return res.status(400).json({ message: "Portfolio name is required" });
+      }
+
+      const portfolio = await storage.createPortfolio({
+        userId: req.session.userId!,
+        name,
+      });
+
+      res.json(portfolio);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Transaction Routes =====
+  
+  // Get user's transactions
+  app.get("/api/transactions", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const currentUser = await storage.getUser(req.session.userId!);
+      
+      let transactions;
+      if (currentUser?.role === "admin" || currentUser?.role === "manager") {
+        // Admin and Manager can see all transactions
+        transactions = await storage.getAllTransactions();
+      } else {
+        transactions = await storage.getUserTransactions(req.session.userId!);
+      }
+      
+      res.json(transactions);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create transaction
+  app.post("/api/transactions", requireRole("admin", "manager", "user"), async (req: Request, res: Response) => {
+    try {
+      const { type, amount, symbol, portfolioId, description } = req.body;
+      
+      if (!type || !amount) {
+        return res.status(400).json({ message: "Type and amount are required" });
+      }
+
+      // Calculate new balance (simplified - in production you'd query current balance)
+      const userTransactions = await storage.getUserTransactions(req.session.userId!);
+      const currentBalance = userTransactions.length > 0 
+        ? parseFloat(userTransactions[0].balanceAfter) 
+        : 0;
+      const balanceAfter = currentBalance + parseFloat(amount);
+
+      const transaction = await storage.createTransaction({
+        userId: req.session.userId!,
+        portfolioId: portfolioId || null,
+        type,
+        amount,
+        symbol: symbol || null,
+        balanceAfter: balanceAfter.toFixed(2),
+        description: description || null,
+        transactionDate: new Date(),
+      });
+
+      res.json(transaction);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Trade Symbols Routes (Admin/Manager only) =====
+  
+  // Get all trade symbols
+  app.get("/api/trade-symbols", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const symbols = await storage.getAllTradeSymbols();
+      res.json(symbols);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create trade symbol
+  app.post("/api/trade-symbols", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { symbol, name, exchange } = req.body;
+      
+      if (!symbol || !name) {
+        return res.status(400).json({ message: "Symbol and name are required" });
+      }
+
+      const tradeSymbol = await storage.createTradeSymbol({
+        symbol: symbol.toUpperCase(),
+        name,
+        exchange: exchange || "NASDAQ",
+        addedBy: req.session.userId!,
+      });
+
+      res.json(tradeSymbol);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Delete trade symbol
+  app.delete("/api/trade-symbols/:id", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteTradeSymbol(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Symbol not found" });
+      }
+
+      res.json({ message: "Symbol deleted successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Referral Routes (User only) =====
+  
+  // Get user's referrals
+  app.get("/api/referrals", requireRole("user"), async (req: Request, res: Response) => {
+    try {
+      const referrals = await storage.getUserReferrals(req.session.userId!);
+      res.json(referrals);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create referral (track when someone uses a referral code)
+  app.post("/api/referrals", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { refereeEmail, codeUsed } = req.body;
+      
+      if (!refereeEmail || !codeUsed) {
+        return res.status(400).json({ message: "Referee email and code are required" });
+      }
+
+      const referral = await storage.createReferral({
+        referrerUserId: req.session.userId!,
+        refereeEmail,
+        codeUsed,
+        status: "pending",
+      });
+
+      res.json(referral);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== App Settings Routes (Admin only) =====
+  
+  // Get app settings
+  app.get("/api/settings", async (req: Request, res: Response) => {
+    try {
+      const settings = await storage.getAppSettings();
+      res.json(settings || {
+        appName: "Vestifirm",
+        tagline: "Track Your Financial Future",
+        contactEmail: null,
+        contactPhone: null,
+        description: null,
+        logoUrl: null,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Update app settings
+  app.patch("/api/settings", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { appName, tagline, contactEmail, contactPhone, description, logoUrl } = req.body;
+      
+      const settings = await storage.updateAppSettings({
+        appName,
+        tagline,
+        contactEmail,
+        contactPhone,
+        description,
+        logoUrl,
+      });
+
+      res.json(settings);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Analytics Routes =====
+  
+  // Get platform analytics (Admin only)
+  app.get("/api/analytics/platform", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      const transactions = await storage.getAllTransactions();
+      
+      const totalUsers = users.length;
+      const activeUsers = users.filter(u => u.status === "active").length;
+      const pendingUsers = users.filter(u => u.status === "pending").length;
+      
+      const totalTransactions = transactions.length;
+      const totalVolume = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      
+      // Calculate platform AUM (sum of all positive balances)
+      const latestBalances = new Map<string, number>();
+      transactions.forEach(t => {
+        latestBalances.set(t.userId, parseFloat(t.balanceAfter));
+      });
+      const platformAUM = Array.from(latestBalances.values()).reduce((sum, balance) => sum + balance, 0);
+
+      res.json({
+        totalUsers,
+        activeUsers,
+        pendingUsers,
+        totalTransactions,
+        totalVolume,
+        platformAUM,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Get user analytics
+  app.get("/api/analytics/user", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const transactions = await storage.getUserTransactions(req.session.userId!);
+      const portfolios = await storage.getUserPortfolios(req.session.userId!);
+      
+      const deposits = transactions.filter(t => t.type === "deposit");
+      const withdrawals = transactions.filter(t => t.type === "withdrawal");
+      const trades = transactions.filter(t => t.type === "trade");
+      
+      const totalDeposits = deposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const totalWithdrawals = Math.abs(withdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
+      
+      const currentBalance = transactions.length > 0 ? parseFloat(transactions[0].balanceAfter) : 0;
+
+      res.json({
+        portfolioCount: portfolios.length,
+        totalDeposits,
+        totalWithdrawals,
+        currentBalance,
+        totalTransactions: transactions.length,
+        deposits: deposits.length,
+        withdrawals: withdrawals.length,
+        trades: trades.length,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
 
   const httpServer = createServer(app);
 
