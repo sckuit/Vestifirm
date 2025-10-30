@@ -17,6 +17,7 @@ import TrendsPage from "./components/TrendsPage";
 import FinancialsPage from "./components/FinancialsPage";
 import UserManager from "./components/UserManager";
 import ManagerPortfolio from "./components/ManagerPortfolio";
+import AccountSettings from "./components/AccountSettings";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -166,11 +167,13 @@ function AppContent() {
   const renderDashboardContent = () => {
     if (!user) return null;
 
+    // Account settings shared by all roles
+    if (currentPage === "settings") {
+      return <AccountSettings />;
+    }
+
     // Admin-specific pages
     if (user.role === "admin") {
-      if (currentPage === "settings") {
-        return <AdminSettings />;
-      }
       if (currentPage === "financials") {
         return <FinancialsPage />;
       }

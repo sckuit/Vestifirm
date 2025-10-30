@@ -171,6 +171,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update user profile
+  app.patch("/api/auth/profile", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { name, email, currentPassword, newPassword } = req.body;
+      const userId = req.session.userId!;
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const updates: any = {};
+
+      if (name && name !== user.name) {
+        updates.name = name;
+      }
+
+      if (email && email !== user.email) {
+        const existingUser = await storage.getUserByEmail(email);
+        if (existingUser && existingUser.id !== userId) {
+          return res.status(400).json({ message: "Email already in use" });
+        }
+        updates.email = email;
+      }
+
+      if (newPassword) {
+        if (!currentPassword) {
+          return res.status(400).json({ message: "Current password is required" });
+        }
+
+        const isValidPassword = await comparePassword(currentPassword, user.passwordHash);
+        if (!isValidPassword) {
+          return res.status(401).json({ message: "Current password is incorrect" });
+        }
+
+        updates.passwordHash = await hashPassword(newPassword);
+      }
+
+      if (Object.keys(updates).length === 0) {
+        return res.json({ message: "No changes to update" });
+      }
+
+      const updatedUser = await storage.updateUser(userId, updates);
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update user" });
+      }
+
+      res.json({
+        message: "Profile updated successfully",
+        user: {
+          id: updatedUser.id,
+          email: updatedUser.email,
+          name: updatedUser.name,
+          role: updatedUser.role,
+          status: updatedUser.status,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Sign out
   app.post("/api/auth/signout", (req: Request, res: Response) => {
     req.session.destroy((err) => {

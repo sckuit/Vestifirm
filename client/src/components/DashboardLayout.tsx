@@ -176,6 +176,10 @@ export default function DashboardLayout({
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onNavigate("settings")} data-testid="button-account-settings">
+                <Settings className="w-4 h-4 mr-2" />
+                Account Settings
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={onLogout} data-testid="button-logout">
                 <LogOut className="w-4 h-4 mr-2" />
                 Sign Out
