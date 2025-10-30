@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { AppSettings } from "@shared/schema";
 import {
   Sidebar,
   SidebarContent,
@@ -51,6 +53,11 @@ export default function DashboardLayout({
   onNavigate,
   onLogout,
 }: DashboardLayoutProps) {
+  // Fetch app settings for logo
+  const { data: appSettings } = useQuery<AppSettings>({
+    queryKey: ["/api/settings"],
+  });
+
   const getMenuItems = () => {
     const baseItems = [
       { title: "Dashboard", icon: LayoutDashboard, url: "dashboard" },
@@ -97,10 +104,20 @@ export default function DashboardLayout({
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel className="flex items-center gap-2 px-4 py-4">
-                <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <span className="text-lg font-semibold">Vestifirm</span>
+                {appSettings?.logoUrl ? (
+                  <div className="w-8 h-8 rounded-md flex items-center justify-center overflow-hidden bg-background border">
+                    <img
+                      src={appSettings.logoUrl}
+                      alt="Logo"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
+                    <TrendingUp className="w-5 h-5 text-primary-foreground" />
+                  </div>
+                )}
+                <span className="text-lg font-semibold">{appSettings?.appName || "Vestifirm"}</span>
               </SidebarGroupLabel>
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { AppSettings } from "@shared/schema";
@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload } from "lucide-react";
+import { Upload, X, ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminSettings() {
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [settings, setSettings] = useState({
     appName: "Vestifirm",
     tagline: "Track Your Financial Future",
@@ -63,6 +64,61 @@ export default function AdminSettings() {
 
   const handleSave = () => {
     updateSettingsMutation.mutate();
+  };
+
+  const handleLogoClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload an image file (PNG, JPG, GIF, etc.)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 2MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64String = event.target?.result as string;
+      setSettings(prev => ({ ...prev, logoUrl: base64String }));
+      toast({
+        title: "Logo uploaded",
+        description: "Logo preview updated. Click 'Save Changes' to apply.",
+      });
+    };
+    reader.onerror = () => {
+      toast({
+        title: "Upload failed",
+        description: "Failed to read the image file",
+        variant: "destructive",
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveLogo = () => {
+    setSettings(prev => ({ ...prev, logoUrl: null }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   if (isLoading) {
@@ -168,11 +224,67 @@ export default function AdminSettings() {
             <CardTitle>Logo & Branding</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="border-2 border-dashed rounded-md p-8 text-center hover-elevate cursor-pointer">
-              <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-sm font-medium mb-1">Logo upload coming soon</p>
-              <p className="text-xs text-muted-foreground">File upload functionality will be added in a future update</p>
-            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+              data-testid="input-logo-file"
+            />
+            
+            {settings.logoUrl ? (
+              <div className="space-y-4">
+                <div className="relative border-2 border-dashed rounded-md p-4 bg-muted/10">
+                  <div className="flex items-center gap-4">
+                    <div className="flex-shrink-0 w-24 h-24 bg-background rounded-md border flex items-center justify-center overflow-hidden">
+                      <img
+                        src={settings.logoUrl}
+                        alt="Logo preview"
+                        className="max-w-full max-h-full object-contain"
+                        data-testid="img-logo-preview"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium mb-1">Logo uploaded</p>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Click 'Save Changes' to apply this logo across the application
+                      </p>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleLogoClick}
+                          data-testid="button-change-logo"
+                        >
+                          <ImageIcon className="w-4 h-4 mr-2" />
+                          Change Logo
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRemoveLogo}
+                          data-testid="button-remove-logo"
+                        >
+                          <X className="w-4 h-4 mr-2" />
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div 
+                className="border-2 border-dashed rounded-md p-8 text-center hover-elevate cursor-pointer"
+                onClick={handleLogoClick}
+                data-testid="button-upload-logo"
+              >
+                <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-sm font-medium mb-1">Click to upload logo</p>
+                <p className="text-xs text-muted-foreground">PNG, JPG, GIF up to 2MB</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
