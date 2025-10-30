@@ -125,7 +125,7 @@ export default function DashboardLayout({
 
         <div className="flex flex-col flex-1">
           <header className="flex items-center justify-between px-6 py-4 border-b">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
+            <SidebarTrigger data-testid="button-sidebar-toggle" className="-ml-1" />
             
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
