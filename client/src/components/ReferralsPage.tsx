@@ -47,7 +47,7 @@ import {
 
 const referralCodeSchema = z.object({
   code: z.string().min(1, "Code is required").toUpperCase(),
-  role: z.enum(["user", "invitee"]),
+  role: z.literal("invitee"),
   maxUses: z.number().min(1, "Max uses must be at least 1"),
   expiresAt: z.string().optional(),
 });
@@ -70,7 +70,7 @@ export default function ReferralsPage() {
     resolver: zodResolver(referralCodeSchema),
     defaultValues: {
       code: "",
-      role: "user",
+      role: "invitee",
       maxUses: 5,
       expiresAt: "",
     },
@@ -244,7 +244,7 @@ export default function ReferralsPage() {
           <DialogHeader>
             <DialogTitle>Create Referral Code</DialogTitle>
             <DialogDescription>
-              Generate a new invitation code to share with friends
+              Generate a new invitation code to invite people as invitees
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
@@ -263,28 +263,6 @@ export default function ReferralsPage() {
                         onChange={(e) => field.onChange(e.target.value.toUpperCase())}
                       />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Role</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-role">
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="user">User</SelectItem>
-                        <SelectItem value="invitee">Invitee</SelectItem>
-                      </SelectContent>
-                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

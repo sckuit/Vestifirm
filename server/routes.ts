@@ -7,11 +7,11 @@ import { randomBytes } from "crypto";
 import type { InsertUser } from "@shared/schema";
 import { insertInvitationCodeSchema } from "@shared/schema";
 
-// Zod schema for user-created referral codes - extends base schema with restrictions
+// Zod schema for user-created referral codes - restricted to invitee role only
 const referralCodeCreationSchema = z.object({
   code: z.string().min(1, "Code is required").trim(),
-  role: z.enum(["user", "invitee"], { 
-    errorMap: () => ({ message: "You can only create codes for 'user' or 'invitee' roles" })
+  role: z.literal("invitee", { 
+    errorMap: () => ({ message: "You can only create codes for 'invitee' role" })
   }),
   maxUses: z.coerce.number().int().min(1, "Max uses must be a positive integer").default(1),
   status: z.literal("active").default("active"),
