@@ -45,21 +45,10 @@ export default function LandingPage({ onCodeSubmit }: LandingPageProps) {
             {appSettings?.appName || "Vestifirm"}
           </h1>
         </div>
-        
-        <p className="text-4xl font-semibold text-foreground text-center mb-2">
-          {appSettings?.tagline || "Track Your Financial Future"}
-        </p>
-        
-        <p className="text-muted-foreground text-center mb-12">
-          {appSettings?.description || "Secure, professional portfolio management for invitation holders"}
-        </p>
 
-        <form onSubmit={handleSubmit} className="w-full max-w-sm">
+        <form onSubmit={handleSubmit} className="w-full max-w-sm mt-12">
           <div className="space-y-4">
             <div>
-              <Label htmlFor="invitation-code" className="text-sm font-medium uppercase tracking-wide">
-                Invitation Code
-              </Label>
               <Input
                 id="invitation-code"
                 data-testid="input-invitation-code"
