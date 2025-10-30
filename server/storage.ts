@@ -30,6 +30,7 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: string): Promise<boolean>;
   getAllUsers(): Promise<User[]>;
   updateUserStatus(id: string, status: "active" | "pending" | "rejected"): Promise<User | undefined>;
   
@@ -95,6 +96,11 @@ export class DbStorage implements IStorage {
   async updateUserStatus(id: string, status: "active" | "pending" | "rejected"): Promise<User | undefined> {
     const result = await db.update(users).set({ status }).where(eq(users.id, id)).returning();
     return result[0];
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id)).returning();
+    return result.length > 0;
   }
 
   // Invitation code operations

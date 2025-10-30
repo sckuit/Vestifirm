@@ -15,6 +15,7 @@ import TradeSymbols from "./components/TradeSymbols";
 import AllTransactions from "./components/AllTransactions";
 import TrendsPage from "./components/TrendsPage";
 import FinancialsPage from "./components/FinancialsPage";
+import UserManager from "./components/UserManager";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -175,6 +176,9 @@ function AppContent() {
       if (currentPage === "symbols") {
         return <TradeSymbols />;
       }
+      if (currentPage === "users") {
+        return <UserManager />;
+      }
       if (currentPage === "dashboard") {
         return <AdminDashboard />;
       }
@@ -184,6 +188,9 @@ function AppContent() {
     if (user.role === "manager") {
       if (currentPage === "symbols") {
         return <TradeSymbols />;
+      }
+      if (currentPage === "users") {
+        return <UserManager />;
       }
       if (currentPage === "dashboard") {
         return <AdminDashboard />;

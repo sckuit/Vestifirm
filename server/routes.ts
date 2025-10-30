@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { hashPassword, comparePassword, requireAuth, requireRole } from "./auth";
 import { z } from "zod";
 import { randomBytes } from "crypto";
+import type { InsertUser } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // ===== Auth Routes =====
@@ -240,6 +241,131 @@ export async function registerRoutes(app: Express): Promise<Server> {
         referralPoints: u.referralPoints,
         createdAt: u.createdAt,
       })));
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create user manually (Admin only)
+  app.post("/api/users", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { email, password, name, role, status } = req.body;
+      
+      if (!email || !password || !name || !role) {
+        return res.status(400).json({ message: "Email, password, name, and role are required" });
+      }
+
+      // Validate role
+      if (!["admin", "manager", "user", "invitee"].includes(role)) {
+        return res.status(400).json({ message: "Invalid role" });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User with this email already exists" });
+      }
+
+      // Hash password
+      const passwordHash = await hashPassword(password);
+
+      // Create user
+      const user = await storage.createUser({
+        email,
+        passwordHash,
+        name,
+        role,
+        status: status || "active",
+        referralCode: role === "user" ? `USER${randomBytes(4).toString('hex').toUpperCase()}` : null,
+      });
+
+      res.json({
+        message: "User created successfully",
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          status: user.status,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Update user (Admin only)
+  app.patch("/api/users/:id", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { email, name, role, status, password } = req.body;
+
+      // Validate role if provided
+      if (role && !["admin", "manager", "user", "invitee"].includes(role)) {
+        return res.status(400).json({ message: "Invalid role" });
+      }
+
+      // Validate status if provided
+      if (status && !["active", "pending", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      // Check if user exists
+      const existingUser = await storage.getUser(id);
+      if (!existingUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // If email is being changed, check if new email is already in use
+      if (email && email !== existingUser.email) {
+        const emailInUse = await storage.getUserByEmail(email);
+        if (emailInUse) {
+          return res.status(400).json({ message: "Email is already in use" });
+        }
+      }
+
+      // Build update object
+      const updates: Partial<InsertUser> = {};
+      if (email) updates.email = email;
+      if (name) updates.name = name;
+      if (role) updates.role = role as "admin" | "manager" | "user" | "invitee";
+      if (status) updates.status = status as "active" | "pending" | "rejected";
+      if (password) updates.passwordHash = await hashPassword(password);
+
+      const user = await storage.updateUser(id, updates);
+
+      res.json({
+        message: "User updated successfully",
+        user: {
+          id: user!.id,
+          email: user!.email,
+          name: user!.name,
+          role: user!.role,
+          status: user!.status,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Delete user (Admin only)
+  app.delete("/api/users/:id", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+
+      // Prevent deleting yourself
+      if (id === req.session.userId) {
+        return res.status(400).json({ message: "You cannot delete your own account" });
+      }
+
+      const deleted = await storage.deleteUser(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json({ message: "User deleted successfully" });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
