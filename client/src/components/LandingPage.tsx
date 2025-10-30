@@ -62,12 +62,6 @@ export default function LandingPage({ onCodeSubmit }: LandingPageProps) {
             </Button>
           </div>
         </form>
-
-        <footer className="mt-16 text-sm text-muted-foreground">
-          <a href="#" className="hover-elevate px-2 py-1 rounded-md">Contact</a>
-          {" · "}
-          <a href="#" className="hover-elevate px-2 py-1 rounded-md">About</a>
-        </footer>
       </div>
     </div>
   );
