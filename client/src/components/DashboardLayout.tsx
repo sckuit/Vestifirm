@@ -43,7 +43,7 @@ export default function DashboardLayout({
   onNavigate,
   onLogout,
 }: DashboardLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const { data: appSettings } = useQuery<AppSettings>({
     queryKey: ["/api/settings"],
