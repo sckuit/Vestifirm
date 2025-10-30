@@ -19,6 +19,7 @@ import UserManager from "./components/UserManager";
 import ManagerPortfolio from "./components/ManagerPortfolio";
 import AccountSettings from "./components/AccountSettings";
 import InvitationCodeManagement from "./components/InvitationCodeManagement";
+import ReferralsPage from "./components/ReferralsPage";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -173,6 +174,11 @@ function AppContent() {
       return <AccountSettings />;
     }
 
+    // Referrals page shared by all authenticated users
+    if (currentPage === "referrals") {
+      return <ReferralsPage />;
+    }
+
     // Admin-specific pages
     if (user.role === "admin") {
       if (currentPage === "financials") {
@@ -213,9 +219,6 @@ function AppContent() {
 
     // User-specific pages
     if (user.role === "user") {
-      if (currentPage === "referrals") {
-        return <ReferralDashboard />;
-      }
       if (currentPage === "dashboard") {
         return <UserDashboard />;
       }

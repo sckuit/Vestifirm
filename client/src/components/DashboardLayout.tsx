@@ -59,12 +59,9 @@ export default function DashboardLayout({
       baseItems.push(
         { title: "Portfolio", icon: Wallet, url: "portfolio" },
         { title: "Transactions", icon: ArrowLeftRight, url: "transactions" },
-        { title: "Trends", icon: BarChart3, url: "trends" }
+        { title: "Trends", icon: BarChart3, url: "trends" },
+        { title: "Referrals", icon: Share2, url: "referrals" }
       );
-    }
-
-    if (userRole === "user") {
-      baseItems.push({ title: "Referrals", icon: Share2, url: "referrals" });
     }
 
     if (userRole === "admin" || userRole === "manager") {

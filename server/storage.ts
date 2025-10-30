@@ -39,6 +39,7 @@ export interface IStorage {
   getInvitationCodeById(id: string): Promise<InvitationCode | undefined>;
   createInvitationCode(invCode: InsertInvitationCode): Promise<InvitationCode>;
   getAllInvitationCodes(): Promise<InvitationCode[]>;
+  getInvitationCodesByCreator(creatorId: string): Promise<InvitationCode[]>;
   updateInvitationCode(id: string, updates: Partial<InsertInvitationCode>): Promise<InvitationCode | undefined>;
   deleteInvitationCode(id: string): Promise<boolean>;
   incrementCodeUsage(code: string): Promise<InvitationCode | undefined>;
@@ -148,6 +149,12 @@ export class DbStorage implements IStorage {
   async deleteInvitationCode(id: string): Promise<boolean> {
     const result = await db.delete(invitationCodes).where(eq(invitationCodes.id, id)).returning();
     return result.length > 0;
+  }
+
+  async getInvitationCodesByCreator(creatorId: string): Promise<InvitationCode[]> {
+    return await db.select().from(invitationCodes)
+      .where(eq(invitationCodes.createdBy, creatorId))
+      .orderBy(desc(invitationCodes.createdAt));
   }
 
   // Portfolio operations

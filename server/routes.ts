@@ -5,6 +5,23 @@ import { hashPassword, comparePassword, requireAuth, requireRole } from "./auth"
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import type { InsertUser } from "@shared/schema";
+import { insertInvitationCodeSchema } from "@shared/schema";
+
+// Zod schema for user-created referral codes - extends base schema with restrictions
+const referralCodeCreationSchema = z.object({
+  code: z.string().min(1, "Code is required").trim(),
+  role: z.enum(["user", "invitee"], { 
+    errorMap: () => ({ message: "You can only create codes for 'user' or 'invitee' roles" })
+  }),
+  maxUses: z.coerce.number().int().min(1, "Max uses must be a positive integer").default(1),
+  status: z.literal("active").default("active"),
+  createdBy: z.string(),
+  expiresAt: z.coerce.date().nullable().optional()
+    .refine((date) => {
+      if (!date) return true;
+      return date > new Date();
+    }, { message: "Expiration date must be in the future" }),
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // ===== Auth Routes =====
@@ -338,6 +355,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       res.json({ message: "Invitation code deleted successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ===== Referral Routes (All authenticated users) =====
+  
+  // Get codes created by current user
+  app.get("/api/referrals/codes", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId!;
+      
+      // Check authenticated user's role - invitees cannot access referral codes
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser || currentUser.role === "invitee") {
+        return res.status(403).json({ message: "Invitees cannot access referral codes" });
+      }
+      
+      const codes = await storage.getInvitationCodesByCreator(userId);
+      res.json(codes);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create invitation code (user-generated for referrals)
+  app.post("/api/referrals/codes", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId!;
+      
+      // Check authenticated user's role - invitees cannot create codes
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser) {
+        return res.status(403).json({ message: "User not found" });
+      }
+      if (currentUser.role === "invitee") {
+        return res.status(403).json({ message: "Invitees cannot create referral codes" });
+      }
+      
+      // Validate request body using Zod schema
+      const validationResult = referralCodeCreationSchema.safeParse({
+        ...req.body,
+        createdBy: userId,
+      });
+      if (!validationResult.success) {
+        const errorMessage = validationResult.error.errors[0]?.message || "Invalid request data";
+        return res.status(400).json({ message: errorMessage });
+      }
+
+      const { code, role, maxUses, expiresAt } = validationResult.data;
+
+      const newCode = await storage.createInvitationCode({
+        code,
+        role,
+        maxUses,
+        status: "active",
+        createdBy: userId,
+        expiresAt: expiresAt || null,
+      });
+
+      res.json(newCode);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
