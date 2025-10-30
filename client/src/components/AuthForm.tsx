@@ -7,13 +7,14 @@ import { TrendingUp } from "lucide-react";
 
 interface AuthFormProps {
   mode: "signin" | "signup";
-  onSubmit: (email: string, password: string) => void;
+  onSubmit: (email: string, password: string, name?: string) => void;
   onBack: () => void;
 }
 
 export default function AuthForm({ mode, onSubmit, onBack }: AuthFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -22,7 +23,7 @@ export default function AuthForm({ mode, onSubmit, onBack }: AuthFormProps) {
       console.log("Passwords don't match");
       return;
     }
-    onSubmit(email, password);
+    onSubmit(email, password, name);
   };
 
   return (
@@ -46,6 +47,23 @@ export default function AuthForm({ mode, onSubmit, onBack }: AuthFormProps) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <div>
+                <Label htmlFor="name" className="text-sm font-medium">
+                  Full Name
+                </Label>
+                <Input
+                  id="name"
+                  data-testid="input-name"
+                  type="text"
+                  placeholder="John Doe"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-2"
+                  required
+                />
+              </div>
+            )}
             <div>
               <Label htmlFor="email" className="text-sm font-medium">
                 Email Address

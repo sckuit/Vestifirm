@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "./lib/queryClient";
+import { useState, useEffect } from "react";
+import { QueryClientProvider, useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
 import LandingPage from "./components/LandingPage";
 import AuthForm from "./components/AuthForm";
 import DashboardLayout from "./components/DashboardLayout";
@@ -15,51 +16,159 @@ import TransactionTable from "./components/TransactionTable";
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
 
-function App() {
+interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  status: string;
+  referralCode: string | null;
+  referralPoints: number;
+}
+
+function AppContent() {
   const [appState, setAppState] = useState<AppState>("landing");
   const [currentPage, setCurrentPage] = useState("dashboard");
-  
-  const [mockUser] = useState({
-    name: "John Doe",
-    email: "john@example.com",
-    role: "user" as UserRole,
+  const [invitationCode, setInvitationCode] = useState<string>("");
+  const { toast } = useToast();
+
+  // Check if user is authenticated
+  const { data: user, isLoading, refetch } = useQuery<User>({
+    queryKey: ["/api/auth/me"],
+    retry: false,
+  });
+
+  // Update app state based on authentication
+  useEffect(() => {
+    if (user) {
+      setAppState("dashboard");
+    } else if (!isLoading && appState === "dashboard") {
+      setAppState("landing");
+    }
+  }, [user, isLoading]);
+
+  // Check invitation code mutation
+  const checkCodeMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const response = await fetch("/api/auth/check-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message);
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setInvitationCode(data.code);
+      setAppState(data.action === "signin" ? "signin" : "signup");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Sign in mutation
+  const signinMutation = useMutation({
+    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      return await apiRequest("POST", "/api/auth/signin", { email, password });
+    },
+    onSuccess: () => {
+      refetch();
+      toast({
+        title: "Success",
+        description: "Signed in successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Sign up mutation
+  const signupMutation = useMutation({
+    mutationFn: async ({ email, password, name }: { email: string; password: string; name: string }) => {
+      return await apiRequest("POST", "/api/auth/signup", { 
+        email, 
+        password, 
+        name,
+        code: invitationCode 
+      });
+    },
+    onSuccess: () => {
+      refetch();
+      toast({
+        title: "Success",
+        description: "Account created successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Sign out mutation
+  const signoutMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/auth/signout", {});
+    },
+    onSuccess: () => {
+      queryClient.clear();
+      setAppState("landing");
+      setCurrentPage("dashboard");
+      toast({
+        title: "Success",
+        description: "Signed out successfully",
+      });
+    },
   });
 
   const handleCodeSubmit = (code: string) => {
-    console.log("Code submitted:", code);
-    if (code.startsWith("ADMIN")) {
-      setAppState("signin");
-    } else if (code.startsWith("NEW")) {
-      setAppState("signup");
-    } else {
-      setAppState("signin");
-    }
+    checkCodeMutation.mutate(code);
   };
 
-  const handleAuthSubmit = (email: string, password: string) => {
-    console.log("Auth submitted:", email, password);
-    setAppState("dashboard");
+  const handleAuthSubmit = (email: string, password: string, name?: string) => {
+    if (appState === "signin") {
+      signinMutation.mutate({ email, password });
+    } else if (appState === "signup" && name) {
+      signupMutation.mutate({ email, password, name });
+    }
   };
 
   const handleBack = () => {
     setAppState("landing");
+    setInvitationCode("");
   };
 
   const handleLogout = () => {
-    console.log("Logging out");
-    setAppState("landing");
-    setCurrentPage("dashboard");
+    signoutMutation.mutate();
   };
 
   const renderDashboardContent = () => {
-    if (mockUser.role === "admin") {
+    if (!user) return null;
+
+    if (user.role === "admin") {
       if (currentPage === "settings") {
         return <AdminSettings />;
       }
       return <AdminDashboard />;
     }
 
-    if (mockUser.role === "user") {
+    if (user.role === "user") {
       if (currentPage === "referrals") {
         return <ReferralDashboard />;
       }
@@ -85,44 +194,52 @@ function App() {
     return <UserDashboard />;
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">Loading...</div>
+      </div>
+    );
+  }
+
   if (appState === "landing") {
     return (
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <LandingPage onCodeSubmit={handleCodeSubmit} />
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <LandingPage onCodeSubmit={handleCodeSubmit} />
     );
   }
 
   if (appState === "signin" || appState === "signup") {
     return (
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <AuthForm
-            mode={appState === "signin" ? "signin" : "signup"}
-            onSubmit={handleAuthSubmit}
-            onBack={handleBack}
-          />
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <AuthForm
+        mode={appState === "signin" ? "signin" : "signup"}
+        onSubmit={handleAuthSubmit}
+        onBack={handleBack}
+      />
     );
   }
 
+  if (appState === "dashboard" && user) {
+    return (
+      <DashboardLayout
+        userRole={user.role}
+        userName={user.name}
+        currentPage={currentPage}
+        onNavigate={setCurrentPage}
+        onLogout={handleLogout}
+      >
+        {renderDashboardContent()}
+      </DashboardLayout>
+    );
+  }
+
+  return null;
+}
+
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <DashboardLayout
-          userRole={mockUser.role}
-          userName={mockUser.name}
-          currentPage={currentPage}
-          onNavigate={setCurrentPage}
-          onLogout={handleLogout}
-        >
-          {renderDashboardContent()}
-        </DashboardLayout>
+        <AppContent />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
