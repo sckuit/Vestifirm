@@ -302,6 +302,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update invitation code
+  app.patch("/api/invitation-codes/:id", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { code, role, maxUses, status, expiresAt } = req.body;
+      
+      const updates: Partial<any> = {};
+      if (code !== undefined) updates.code = code;
+      if (role !== undefined) updates.role = role;
+      if (maxUses !== undefined) updates.maxUses = maxUses;
+      if (status !== undefined) updates.status = status;
+      if (expiresAt !== undefined) updates.expiresAt = expiresAt ? new Date(expiresAt) : null;
+
+      const updatedCode = await storage.updateInvitationCode(id, updates);
+      
+      if (!updatedCode) {
+        return res.status(404).json({ message: "Invitation code not found" });
+      }
+
+      res.json(updatedCode);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Delete invitation code
+  app.delete("/api/invitation-codes/:id", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteInvitationCode(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Invitation code not found" });
+      }
+
+      res.json({ message: "Invitation code deleted successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // ===== User Management Routes (Admin/Manager only) =====
   
   // Get all users
