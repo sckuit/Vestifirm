@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { AppSettings } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +13,10 @@ interface LandingPageProps {
 export default function LandingPage({ onCodeSubmit }: LandingPageProps) {
   const [code, setCode] = useState("");
 
+  const { data: appSettings } = useQuery<AppSettings>({
+    queryKey: ["/api/settings"],
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (code.trim()) {
@@ -22,18 +28,30 @@ export default function LandingPage({ onCodeSubmit }: LandingPageProps) {
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-md flex flex-col items-center">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-md bg-primary flex items-center justify-center">
-            <TrendingUp className="w-7 h-7 text-primary-foreground" />
-          </div>
-          <h1 className="text-3xl font-semibold text-foreground">Vestifirm</h1>
+          {appSettings?.logoUrl ? (
+            <div className="w-12 h-12 rounded-md flex items-center justify-center overflow-hidden bg-background border">
+              <img
+                src={appSettings.logoUrl}
+                alt="Logo"
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-12 h-12 rounded-md bg-primary flex items-center justify-center">
+              <TrendingUp className="w-7 h-7 text-primary-foreground" />
+            </div>
+          )}
+          <h1 className="text-3xl font-semibold text-foreground">
+            {appSettings?.appName || "Vestifirm"}
+          </h1>
         </div>
         
         <p className="text-4xl font-semibold text-foreground text-center mb-2">
-          Track Your Financial Future
+          {appSettings?.tagline || "Track Your Financial Future"}
         </p>
         
         <p className="text-muted-foreground text-center mb-12">
-          Secure, professional portfolio management for invitation holders
+          {appSettings?.description || "Secure, professional portfolio management for invitation holders"}
         </p>
 
         <form onSubmit={handleSubmit} className="w-full max-w-sm">

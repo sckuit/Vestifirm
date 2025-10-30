@@ -85,6 +85,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Increment code usage
       await storage.incrementCodeUsage(code);
 
+      // Create referral if the code was created by a user
+      if (invitationCode.createdBy) {
+        const referrer = await storage.getUser(invitationCode.createdBy);
+        if (referrer && referrer.role === "user") {
+          // Create referral record
+          await storage.createReferral({
+            referrerUserId: referrer.id,
+            refereeEmail: email,
+            codeUsed: code,
+            status: "pending",
+          });
+        }
+      }
+
       // Create session for non-invitee users
       if (status === "active") {
         req.session.userId = user.id;
@@ -434,13 +448,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let transactions;
       if (currentUser?.role === "admin" || currentUser?.role === "manager") {
-        // Admin and Manager can see all transactions
+        // Admin and Manager can see all transactions with creator info
         transactions = await storage.getAllTransactions();
+        
+        // Enrich transactions with creator and user names
+        const enrichedTransactions = await Promise.all(transactions.map(async (t) => {
+          const owner = await storage.getUser(t.userId);
+          const creator = t.createdBy ? await storage.getUser(t.createdBy) : null;
+          
+          return {
+            ...t,
+            ownerName: owner?.name || "Unknown",
+            creatorName: creator?.name || owner?.name || "Unknown",
+          };
+        }));
+        
+        res.json(enrichedTransactions);
       } else {
         transactions = await storage.getUserTransactions(req.session.userId!);
+        res.json(transactions);
       }
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Create transaction for a user (manager/admin only)
+  app.post("/api/transactions/create-for-user", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { userId, type, amount, symbol, description } = req.body;
       
-      res.json(transactions);
+      if (!userId || !type || amount === undefined) {
+        return res.status(400).json({ message: "userId, type, and amount are required" });
+      }
+
+      // Get the target user
+      const targetUser = await storage.getUser(userId);
+      if (!targetUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Get user's current balance from latest transaction
+      const userTransactions = await storage.getUserTransactions(userId);
+      const currentBalance = userTransactions.length > 0 
+        ? parseFloat(userTransactions[0].balanceAfter)
+        : 0;
+
+      // Calculate new balance
+      let newBalance = currentBalance;
+      if (type === "deposit") {
+        newBalance += Math.abs(parseFloat(amount));
+      } else if (type === "withdrawal") {
+        newBalance -= Math.abs(parseFloat(amount));
+      } else if (type === "trade") {
+        // For trades, amount can be positive or negative
+        newBalance += parseFloat(amount);
+      }
+
+      // Create transaction
+      const transaction = await storage.createTransaction({
+        userId,
+        type: type as "deposit" | "withdrawal" | "trade",
+        amount: amount.toString(),
+        symbol,
+        balanceAfter: newBalance.toString(),
+        description,
+        createdBy: req.session.userId, // Track who created it
+        transactionDate: new Date(),
+      });
+
+      res.json(transaction);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
@@ -470,6 +547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         symbol: symbol || null,
         balanceAfter: balanceAfter.toFixed(2),
         description: description || null,
+        createdBy: req.session.userId, // Track creator (self-created)
         transactionDate: new Date(),
       });
 
@@ -585,7 +663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update app settings
   app.patch("/api/settings", requireRole("admin"), async (req: Request, res: Response) => {
     try {
-      const { appName, tagline, contactEmail, contactPhone, description, logoUrl } = req.body;
+      const { appName, tagline, contactEmail, contactPhone, description, logoUrl, platformRevenueRate } = req.body;
       
       const settings = await storage.updateAppSettings({
         appName,
@@ -594,6 +672,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contactPhone,
         description,
         logoUrl,
+        platformRevenueRate,
       });
 
       res.json(settings);
@@ -707,11 +786,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get manager analytics (portfolio management view)
+  app.get("/api/analytics/manager", requireRole("manager"), async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      const allTransactions = await storage.getAllTransactions();
+      
+      // Filter to only regular users and invitees (not admins or other managers)
+      const manageableUsers = users.filter(u => u.role === "user" || u.role === "invitee");
+      
+      // Calculate per-user portfolio data
+      const userPortfolios = manageableUsers.map(user => {
+        const userTransactions = allTransactions.filter(t => t.userId === user.id);
+        
+        // Sort transactions by date descending to get the most recent balance
+        const sortedTransactions = [...userTransactions].sort((a, b) => 
+          new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+        );
+        
+        const deposits = userTransactions.filter(t => t.type === "deposit");
+        const withdrawals = userTransactions.filter(t => t.type === "withdrawal");
+        const trades = userTransactions.filter(t => t.type === "trade");
+        
+        const totalDeposits = deposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+        const totalWithdrawals = Math.abs(withdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
+        const currentBalance = sortedTransactions.length > 0 ? parseFloat(sortedTransactions[0].balanceAfter) : 0;
+        
+        return {
+          user,
+          currentBalance,
+          totalDeposits,
+          totalWithdrawals,
+          totalTrades: trades.length,
+          transactionCount: userTransactions.length,
+        };
+      });
+
+      // Aggregate metrics
+      const totalAUM = userPortfolios.reduce((sum, p) => sum + p.currentBalance, 0);
+      const totalDeposits = userPortfolios.reduce((sum, p) => sum + p.totalDeposits, 0);
+      const totalWithdrawals = userPortfolios.reduce((sum, p) => sum + p.totalWithdrawals, 0);
+      const totalTransactions = userPortfolios.reduce((sum, p) => sum + p.transactionCount, 0);
+
+      res.json({
+        totalUsers: manageableUsers.length,
+        totalAUM,
+        totalDeposits,
+        totalWithdrawals,
+        totalTransactions,
+        userPortfolios: userPortfolios.sort((a, b) => b.currentBalance - a.currentBalance),
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Get admin financials data
   app.get("/api/analytics/financials", requireRole("admin"), async (req: Request, res: Response) => {
     try {
       const users = await storage.getAllUsers();
       const allTransactions = await storage.getAllTransactions();
+      const appSettings = await storage.getAppSettings();
+      
+      // Get platform revenue rate from settings (convert from percentage to decimal)
+      const platformFeeRate = appSettings ? parseFloat(appSettings.platformRevenueRate) / 100 : 0.025;
       
       // Calculate per-user financial data
       const userFinancials = users.map(user => {
@@ -753,8 +891,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalWithdrawals = userFinancials.reduce((sum, u) => sum + u.totalWithdrawals, 0);
       const totalPNL = userFinancials.reduce((sum, u) => sum + u.pnl, 0);
       
-      // Assume 1% platform fee on all transactions for revenue tracking
-      const platformFeeRate = 0.01;
+      // Calculate total revenue using dynamic platform fee rate
       const totalRevenue = allTransactions.reduce((sum, t) => 
         sum + Math.abs(parseFloat(t.amount)) * platformFeeRate, 0
       );

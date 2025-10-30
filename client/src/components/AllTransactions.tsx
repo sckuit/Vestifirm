@@ -1,15 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Transaction } from "@shared/schema";
+import type { Transaction, User } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowDown, ArrowUp, TrendingUp } from "lucide-react";
 import { format } from "date-fns";
 
+type EnrichedTransaction = Transaction & {
+  ownerName?: string;
+  creatorName?: string;
+};
+
 export default function AllTransactions() {
-  // Fetch all transactions
-  const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
+  // Fetch current user to check role
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ["/api/auth/me"],
+  });
+
+  // Fetch all transactions (with enriched data for admin/manager)
+  const { data: transactions = [], isLoading } = useQuery<EnrichedTransaction[]>({
     queryKey: ["/api/transactions"],
   });
+
+  const isAdminOrManager = currentUser?.role === "admin" || currentUser?.role === "manager";
 
   // Sort transactions by date (newest first)
   const sortedTransactions = [...transactions].sort((a, b) => 
@@ -86,6 +98,16 @@ export default function AllTransactions() {
                       <p className="text-sm text-muted-foreground">
                         {format(new Date(transaction.transactionDate), "MMM d, yyyy 'at' h:mm a")}
                       </p>
+                      {isAdminOrManager && transaction.ownerName && (
+                        <p className="text-sm text-muted-foreground">
+                          User: {transaction.ownerName}
+                          {transaction.createdBy && transaction.creatorName !== transaction.ownerName && (
+                            <span className="text-xs ml-2">
+                              (created by {transaction.creatorName})
+                            </span>
+                          )}
+                        </p>
+                      )}
                       {transaction.description && (
                         <p className="text-sm text-muted-foreground">{transaction.description}</p>
                       )}

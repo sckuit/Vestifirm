@@ -1,9 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, DollarSign, TrendingUp, Users, ArrowUpCircle } from "lucide-react";
-import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Download, DollarSign, TrendingUp, Users, ArrowUpCircle, Settings } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { AppSettings } from "@shared/schema";
 
 interface UserFinancial {
   userId: string;
@@ -35,9 +41,46 @@ interface FinancialsData {
 export default function FinancialsPage() {
   const [sortField, setSortField] = useState<keyof UserFinancial>("currentBalance");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
+  const [revenueRate, setRevenueRate] = useState("");
+  const { toast } = useToast();
 
   const { data: financials, isLoading } = useQuery<FinancialsData>({
     queryKey: ["/api/analytics/financials"],
+  });
+
+  const { data: appSettings } = useQuery<AppSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  useEffect(() => {
+    if (appSettings?.platformRevenueRate) {
+      setRevenueRate(appSettings.platformRevenueRate);
+    }
+  }, [appSettings]);
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (rate: string) => {
+      return await apiRequest("PATCH", "/api/settings", {
+        platformRevenueRate: parseFloat(rate),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/financials"] });
+      setSettingsDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Platform revenue rate updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   const handleSort = (field: keyof UserFinancial) => {
@@ -161,15 +204,69 @@ export default function FinancialsPage() {
             Comprehensive financial analytics and user metrics
           </p>
         </div>
-        <Button 
-          onClick={exportToCSV}
-          variant="outline"
-          className="gap-2"
-          data-testid="button-export-csv"
-        >
-          <Download className="w-4 h-4" />
-          Export CSV
-        </Button>
+        <div className="flex gap-2">
+          <Dialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button 
+                variant="outline"
+                className="gap-2"
+                data-testid="button-revenue-settings"
+                onClick={() => setRevenueRate(appSettings?.platformRevenueRate || "2.5")}
+              >
+                <Settings className="w-4 h-4" />
+                Revenue Settings
+              </Button>
+            </DialogTrigger>
+            <DialogContent data-testid="dialog-revenue-settings">
+              <DialogHeader>
+                <DialogTitle>Platform Revenue Settings</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="revenue-rate">Platform Revenue Rate (%)</Label>
+                  <Input
+                    id="revenue-rate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    value={revenueRate}
+                    onChange={(e) => setRevenueRate(e.target.value)}
+                    data-testid="input-revenue-rate"
+                  />
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Percentage of transaction value collected as platform revenue
+                  </p>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setSettingsDialogOpen(false)}
+                  data-testid="button-cancel-settings"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => updateSettingsMutation.mutate(revenueRate)}
+                  disabled={updateSettingsMutation.isPending || !revenueRate}
+                  data-testid="button-save-settings"
+                >
+                  {updateSettingsMutation.isPending ? "Saving..." : "Save Changes"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Button 
+            onClick={exportToCSV}
+            variant="outline"
+            className="gap-2"
+            data-testid="button-export-csv"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       {/* Platform Metrics */}

@@ -71,6 +71,7 @@ export const transactions = pgTable("transactions", {
   symbol: text("symbol"),
   balanceAfter: decimal("balance_after", { precision: 15, scale: 2 }).notNull(),
   description: text("description"),
+  createdBy: varchar("created_by").references(() => users.id),
   transactionDate: timestamp("transaction_date").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -129,6 +130,7 @@ export const appSettings = pgTable("app_settings", {
   contactPhone: text("contact_phone"),
   description: text("description"),
   logoUrl: text("logo_url"),
+  platformRevenueRate: decimal("platform_revenue_rate", { precision: 5, scale: 2 }).default("2.5").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

@@ -16,6 +16,7 @@ import AllTransactions from "./components/AllTransactions";
 import TrendsPage from "./components/TrendsPage";
 import FinancialsPage from "./components/FinancialsPage";
 import UserManager from "./components/UserManager";
+import ManagerPortfolio from "./components/ManagerPortfolio";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -191,6 +192,9 @@ function AppContent() {
       }
       if (currentPage === "users") {
         return <UserManager />;
+      }
+      if (currentPage === "portfolio") {
+        return <ManagerPortfolio />;
       }
       if (currentPage === "dashboard") {
         return <AdminDashboard />;
