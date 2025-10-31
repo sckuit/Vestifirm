@@ -5,6 +5,7 @@ import type { Portfolio, Transaction, TradeSymbol } from "@shared/schema";
 import MetricCard from "./MetricCard";
 import TransactionTable from "./TransactionTable";
 import PortfolioChart from "./PortfolioChart";
+import TradeRequestDialog from "./TradeRequestDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,12 @@ export default function UserDashboard() {
     }, {} as Record<string, { symbol: string; totalAmount: number; tradeCount: number; transactions: Transaction[] }>);
 
   const positionsList = Object.values(positions).sort((a, b) => b.totalAmount - a.totalAmount);
+
+  // Get recent individual trades (approved only, most recent first)
+  const recentTrades = transactions
+    .filter(t => t.type === "trade" && t.status === "approved" && t.symbol)
+    .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime())
+    .slice(0, 10); // Show latest 10 trades
 
   // Create transaction mutation
   const createTransactionMutation = useMutation({
@@ -183,13 +190,14 @@ export default function UserDashboard() {
           <h1 className="text-3xl font-semibold mb-2">Dashboard</h1>
           <p className="text-muted-foreground">Portfolio overview</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-new-transaction">
-              <Plus className="w-4 h-4 mr-2" />
-              New Transaction
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-new-transaction">
+                <Plus className="w-4 h-4 mr-2" />
+                New Transaction
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create Transaction</DialogTitle>
@@ -253,6 +261,8 @@ export default function UserDashboard() {
             </div>
           </DialogContent>
         </Dialog>
+          <TradeRequestDialog currentBalance={analytics?.currentBalance || 0} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -340,6 +350,77 @@ export default function UserDashboard() {
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Recent Trades */}
+        <div>
+          <h2 className="text-xl font-semibold mb-4">Recent Trades</h2>
+          <Card>
+            <CardContent className="p-6">
+              {recentTrades.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4" data-testid="text-no-recent-trades">
+                  No trades yet. Request a trade to get started.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {recentTrades.map((trade) => {
+                    const totalValue = trade.quantity && trade.pricePerShare 
+                      ? parseFloat(trade.quantity) * parseFloat(trade.pricePerShare)
+                      : parseFloat(trade.amount);
+                    
+                    return (
+                      <div
+                        key={trade.id}
+                        data-testid={`recent-trade-${trade.id}`}
+                        className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                      >
+                        <div className="flex items-center gap-4 flex-1">
+                          <div className={`flex items-center justify-center w-10 h-10 rounded-md ${trade.direction === "buy" ? "bg-primary/10" : "bg-secondary/10"}`}>
+                            <BarChart3 className={`w-5 h-5 ${trade.direction === "buy" ? "text-primary" : "text-secondary"}`} />
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className="font-semibold font-mono text-lg" data-testid={`text-trade-symbol-${trade.id}`}>
+                                {trade.symbol}
+                              </p>
+                              {trade.direction && (
+                                <Badge variant={trade.direction === "buy" ? "default" : "secondary"} className="capitalize">
+                                  {trade.direction}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                              {trade.quantity && (
+                                <span>
+                                  Qty: <span className="font-mono font-semibold">{parseFloat(trade.quantity).toLocaleString()}</span>
+                                </span>
+                              )}
+                              {trade.pricePerShare && (
+                                <span>
+                                  @ <span className="font-mono font-semibold">${parseFloat(trade.pricePerShare).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                </span>
+                              )}
+                              <span className="text-xs">
+                                {new Date(trade.transactionDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-semibold font-mono" data-testid={`text-trade-value-${trade.id}`}>
+                            ${Math.abs(totalValue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Total Value
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Positions List */}

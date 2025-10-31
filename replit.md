@@ -4,18 +4,30 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (October 2025)
+### Trade Management System
+- Extended transaction schema with trade-specific fields: quantity (numeric), pricePerShare (numeric), direction (buy/sell enum)
+- Created dedicated TradeRequestDialog component for submitting trade requests with symbol, quantity, price per share, direction, and description
+- Trade requests follow the same approval workflow as other transactions (pending → approved/rejected)
+- Trade balance calculations: buy trades reduce cash balance (cash out), sell trades increase cash balance (cash in)
+- Added "Request Trade" button to UserDashboard for easy trade submission
+- Enhanced AdminDashboard pending transactions tab to display trade-specific details (quantity, price, direction, total value)
+- Extended manager role permissions: managers can now approve/reject all pending transactions (not just admin)
+- Added "Recent Trades" section in UserDashboard footer showing last 10 individual approved trades with full details (quantity, price, direction, symbol, total value, date)
+
 ### Transaction Approval System
-- Implemented pending transaction approval workflow for admins
+- Implemented pending transaction approval workflow for admins and managers
 - Added "Pending Transactions" tab in AdminDashboard with approve/reject functionality
 - Created API endpoints: GET /api/transactions/pending, PATCH /api/transactions/:id/approve, PATCH /api/transactions/:id/reject
 - All non-admin created transactions start with "pending" status
 - Only approved transactions affect balance calculations and analytics
+- Manager role now has full approval permissions via AdminDashboard access
 
 ### User Dashboard Enhancements
 - Fixed balance percentage calculation (was hardcoded "+12.5%", now dynamically calculated)
 - Added balanceChangePercent to user analytics endpoint (profit/loss relative to net deposits)
-- Implemented dashboard footer with three sections:
+- Implemented dashboard footer with four sections:
   - **Stats Cards**: Approved Trades, Pending Transactions, Total Transactions counts
+  - **Recent Trades**: Last 10 individual approved trades with quantity, price, direction, symbol, and total value
   - **Positions List**: Aggregated trade data grouped by symbol with total amounts and averages
   - **Available Symbols**: Display of all tradeable symbols from database
 

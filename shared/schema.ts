@@ -73,6 +73,10 @@ export const transactions = pgTable("transactions", {
   description: text("description"),
   status: text("status").default("pending").notNull().$type<"pending" | "approved" | "rejected">(),
   createdBy: varchar("created_by").references(() => users.id),
+  // Trade-specific fields
+  quantity: decimal("quantity", { precision: 15, scale: 4 }),
+  pricePerShare: decimal("price_per_share", { precision: 15, scale: 2 }),
+  direction: text("direction").$type<"buy" | "sell">(),
   transactionDate: timestamp("transaction_date").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

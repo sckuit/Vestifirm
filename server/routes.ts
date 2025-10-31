@@ -718,10 +718,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create transaction
   app.post("/api/transactions", requireRole("admin", "manager", "user"), async (req: Request, res: Response) => {
     try {
-      const { type, amount, symbol, portfolioId, description } = req.body;
+      const { type, amount, symbol, portfolioId, description, quantity, pricePerShare, direction } = req.body;
       
       if (!type || !amount) {
         return res.status(400).json({ message: "Type and amount are required" });
+      }
+
+      // Validate trade-specific fields
+      if (type === "trade") {
+        if (!symbol) {
+          return res.status(400).json({ message: "Symbol is required for trade transactions" });
+        }
+        if (!quantity || !pricePerShare || !direction) {
+          return res.status(400).json({ message: "Quantity, price per share, and direction are required for trades" });
+        }
+        if (!["buy", "sell"].includes(direction)) {
+          return res.status(400).json({ message: "Direction must be 'buy' or 'sell'" });
+        }
       }
 
       // Get the current user to check their role
@@ -751,6 +764,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: description || null,
         status,
         createdBy: req.session.userId, // Track creator (self-created)
+        // Trade-specific fields (only for trades)
+        quantity: quantity ? quantity.toString() : null,
+        pricePerShare: pricePerShare ? pricePerShare.toString() : null,
+        direction: direction || null,
         transactionDate: new Date(),
       });
 
@@ -760,8 +777,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get pending transactions (Admin only)
-  app.get("/api/transactions/pending", requireRole("admin"), async (req: Request, res: Response) => {
+  // Get pending transactions (Admin and Manager)
+  app.get("/api/transactions/pending", requireRole("admin", "manager"), async (req: Request, res: Response) => {
     try {
       const allTransactions = await storage.getAllTransactions();
       const pendingTransactions = allTransactions.filter(t => t.status === "pending");
@@ -790,8 +807,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Approve transaction (Admin only)
-  app.patch("/api/transactions/:id/approve", requireRole("admin"), async (req: Request, res: Response) => {
+  // Approve transaction (Admin and Manager)
+  app.patch("/api/transactions/:id/approve", requireRole("admin", "manager"), async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const updated = await storage.updateTransactionStatus(id, "approved");
@@ -806,8 +823,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Reject transaction (Admin only)
-  app.patch("/api/transactions/:id/reject", requireRole("admin"), async (req: Request, res: Response) => {
+  // Reject transaction (Admin and Manager)
+  app.patch("/api/transactions/:id/reject", requireRole("admin", "manager"), async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const updated = await storage.updateTransactionStatus(id, "rejected");

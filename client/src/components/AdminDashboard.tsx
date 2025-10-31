@@ -341,7 +341,7 @@ export default function AdminDashboard() {
                           <Badge variant="outline" className="capitalize">{transaction.type}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">{transaction.userEmail}</p>
-                        <div className="flex items-center gap-4 mt-2 text-sm">
+                        <div className="flex items-center gap-4 mt-2 text-sm flex-wrap">
                           <span className="text-muted-foreground">
                             Amount: <span className="font-semibold font-mono">${parseFloat(transaction.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                           </span>
@@ -349,6 +349,23 @@ export default function AdminDashboard() {
                             <span className="text-muted-foreground">
                               Symbol: <span className="font-semibold font-mono">{transaction.symbol}</span>
                             </span>
+                          )}
+                          {transaction.type === "trade" && transaction.quantity && (
+                            <>
+                              <span className="text-muted-foreground">
+                                Quantity: <span className="font-semibold font-mono">{parseFloat(transaction.quantity).toLocaleString()}</span>
+                              </span>
+                              {transaction.pricePerShare && (
+                                <span className="text-muted-foreground">
+                                  Price: <span className="font-semibold font-mono">${parseFloat(transaction.pricePerShare).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                </span>
+                              )}
+                              {transaction.direction && (
+                                <Badge variant={transaction.direction === "buy" ? "default" : "secondary"} className="capitalize">
+                                  {transaction.direction}
+                                </Badge>
+                              )}
+                            </>
                           )}
                           <span className="text-muted-foreground">
                             Created by: <span className="font-medium">{transaction.creatorName}</span>
