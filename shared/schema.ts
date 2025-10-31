@@ -30,6 +30,7 @@ export const invitationCodes = pgTable("invitation_codes", {
   role: text("role").notNull().$type<"admin" | "manager" | "user" | "invitee">(),
   maxUses: integer("max_uses").default(1).notNull(),
   currentUses: integer("current_uses").default(0).notNull(),
+  usesLeft: integer("uses_left"),
   status: text("status").default("active").notNull().$type<"active" | "expired" | "depleted">(),
   createdBy: varchar("created_by").references(() => users.id),
   expiresAt: timestamp("expires_at"),
