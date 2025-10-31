@@ -1095,16 +1095,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const transactions = await storage.getUserTransactions(req.session.userId!);
       const portfolios = await storage.getUserPortfolios(req.session.userId!);
       
-      // Only count approved transactions for analytics
+      // Separate approved and pending transactions
       const approvedTransactions = transactions.filter(t => t.status === "approved");
       const pendingTransactions = transactions.filter(t => t.status === "pending");
       
+      // Approved transaction breakdowns
       const deposits = approvedTransactions.filter(t => t.type === "deposit");
       const withdrawals = approvedTransactions.filter(t => t.type === "withdrawal");
       const trades = approvedTransactions.filter(t => t.type === "trade");
       
       const totalDeposits = deposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
       const totalWithdrawals = Math.abs(withdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
+      
+      // Pending transaction breakdowns
+      const pendingDeposits = pendingTransactions.filter(t => t.type === "deposit");
+      const pendingWithdrawals = pendingTransactions.filter(t => t.type === "withdrawal");
+      const pendingTrades = pendingTransactions.filter(t => t.type === "trade");
+      
+      const totalPendingDeposits = pendingDeposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const totalPendingWithdrawals = Math.abs(pendingWithdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
       
       const currentBalance = approvedTransactions.length > 0 ? parseFloat(approvedTransactions[0].balanceAfter) : 0;
       
@@ -1126,6 +1135,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         deposits: deposits.length,
         withdrawals: withdrawals.length,
         trades: trades.length,
+        // Pending breakdowns
+        pendingDepositsCount: pendingDeposits.length,
+        pendingDepositsTotal: totalPendingDeposits,
+        pendingWithdrawalsCount: pendingWithdrawals.length,
+        pendingWithdrawalsTotal: totalPendingWithdrawals,
+        pendingTradesCount: pendingTrades.length,
       });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -1240,8 +1255,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allTransactions = await storage.getAllTransactions();
       const appSettings = await storage.getAppSettings();
       
-      // Only count approved transactions for financials
+      // Separate approved and pending transactions
       const approvedTransactions = allTransactions.filter(t => t.status === "approved");
+      const pendingTransactions = allTransactions.filter(t => t.status === "pending");
       
       // Get platform revenue rate from settings (convert from percentage to decimal)
       const platformFeeRate = appSettings ? parseFloat(appSettings.platformRevenueRate) / 100 : 0.025;
@@ -1280,7 +1296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       });
 
-      // Platform-wide metrics
+      // Platform-wide approved metrics
       const totalAUM = userFinancials.reduce((sum, u) => sum + u.currentBalance, 0);
       const totalDeposits = userFinancials.reduce((sum, u) => sum + u.totalDeposits, 0);
       const totalWithdrawals = userFinancials.reduce((sum, u) => sum + u.totalWithdrawals, 0);
@@ -1290,6 +1306,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalRevenue = approvedTransactions.reduce((sum, t) => 
         sum + Math.abs(parseFloat(t.amount)) * platformFeeRate, 0
       );
+
+      // Platform-wide pending metrics
+      const pendingDeposits = pendingTransactions.filter(t => t.type === "deposit");
+      const pendingWithdrawals = pendingTransactions.filter(t => t.type === "withdrawal");
+      const pendingTrades = pendingTransactions.filter(t => t.type === "trade");
+      
+      const totalPendingDeposits = pendingDeposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const totalPendingWithdrawals = Math.abs(pendingWithdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
 
       res.json({
         platformMetrics: {
@@ -1301,6 +1325,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalUsers: users.length,
           activeUsers: users.filter(u => u.status === "active").length,
           totalTransactions: approvedTransactions.length,
+          // Pending breakdowns
+          pendingDepositsCount: pendingDeposits.length,
+          pendingDepositsTotal: totalPendingDeposits,
+          pendingWithdrawalsCount: pendingWithdrawals.length,
+          pendingWithdrawalsTotal: totalPendingWithdrawals,
+          pendingTradesCount: pendingTrades.length,
+          pendingTransactionsTotal: pendingTransactions.length,
         },
         userFinancials: userFinancials.sort((a, b) => b.currentBalance - a.currentBalance),
       });
