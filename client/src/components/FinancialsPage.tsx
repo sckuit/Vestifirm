@@ -34,6 +34,12 @@ interface FinancialsData {
     totalUsers: number;
     activeUsers: number;
     totalTransactions: number;
+    pendingDepositsCount: number;
+    pendingDepositsTotal: number;
+    pendingWithdrawalsCount: number;
+    pendingWithdrawalsTotal: number;
+    pendingTradesCount: number;
+    pendingTransactionsTotal: number;
   };
   userFinancials: UserFinancial[];
 }
@@ -292,28 +298,96 @@ export default function FinancialsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Revenue Breakdown</CardTitle>
-          <CardDescription>Platform fees calculated at 1% on all transactions</CardDescription>
+          <CardDescription>Platform fees calculated at {appSettings?.platformRevenueRate || '1'}% on all transactions</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-lg border">
-              <p className="text-sm text-muted-foreground">Total Deposits</p>
-              <p className="text-xl font-semibold font-mono text-green-600">
-                ${financials.platformMetrics.totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-            </div>
-            <div className="p-4 rounded-lg border">
-              <p className="text-sm text-muted-foreground">Total Withdrawals</p>
-              <p className="text-xl font-semibold font-mono text-red-600">
-                ${financials.platformMetrics.totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-            </div>
-            <div className="p-4 rounded-lg border">
-              <p className="text-sm text-muted-foreground">Total Transactions</p>
-              <p className="text-xl font-semibold font-mono">
-                {financials.platformMetrics.totalTransactions.toLocaleString()}
-              </p>
-            </div>
+            {/* Total Deposits - Show approved and pending */}
+            <Card data-testid="card-platform-deposits">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Total Deposits</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-xl font-semibold font-mono text-green-600" data-testid="text-platform-deposits-approved">
+                      ${financials.platformMetrics.totalDeposits.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      approved
+                    </p>
+                  </div>
+                  {financials.platformMetrics.pendingDepositsCount > 0 && (
+                    <div className="pt-2 border-t">
+                      <p className="text-sm font-medium font-mono text-muted-foreground" data-testid="text-platform-deposits-pending">
+                        ${financials.platformMetrics.pendingDepositsTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {financials.platformMetrics.pendingDepositsCount} pending
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total Withdrawals - Show approved and pending */}
+            <Card data-testid="card-platform-withdrawals">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Total Withdrawals</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-xl font-semibold font-mono text-red-600" data-testid="text-platform-withdrawals-approved">
+                      ${financials.platformMetrics.totalWithdrawals.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      approved
+                    </p>
+                  </div>
+                  {financials.platformMetrics.pendingWithdrawalsCount > 0 && (
+                    <div className="pt-2 border-t">
+                      <p className="text-sm font-medium font-mono text-muted-foreground" data-testid="text-platform-withdrawals-pending">
+                        ${financials.platformMetrics.pendingWithdrawalsTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {financials.platformMetrics.pendingWithdrawalsCount} pending
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total Transactions - Show approved and pending */}
+            <Card data-testid="card-platform-transactions">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Total Transactions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-xl font-semibold font-mono" data-testid="text-platform-transactions-approved">
+                      {financials.platformMetrics.totalTransactions.toLocaleString()}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      approved
+                    </p>
+                  </div>
+                  {financials.platformMetrics.pendingTransactionsTotal > 0 && (
+                    <div className="pt-2 border-t">
+                      <p className="text-sm font-medium font-mono text-muted-foreground" data-testid="text-platform-transactions-pending">
+                        {financials.platformMetrics.pendingTransactionsTotal}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        pending
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </CardContent>
       </Card>
