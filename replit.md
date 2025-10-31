@@ -6,7 +6,10 @@ Vestifirm is an invitation-only financial portfolio tracking application for man
 ## Recent Changes (October 2025)
 ### Data Integrity and Real-Time Analytics (October 31, 2025)
 - Added summary cards to AllTransactions page displaying real-time aggregated totals for deposits, withdrawals, and trades
-- Summary cards calculate from approved transactions only, showing total amounts and transaction counts
+- Enhanced summary cards to show both approved and pending amounts separately:
+  - Approved totals displayed prominently in colored text with transaction counts
+  - Pending totals shown conditionally (only when pending count > 0) below a border separator
+  - Each card calculates and displays both approved and pending transactions independently
 - Removed all hardcoded values from AdminDashboard metrics (replaced "+8.2%" with dynamic user count)
 - Verified all dashboard calculations use real database data via analytics endpoints
 - All metrics are dynamically calculated from PostgreSQL database with no mock or placeholder data
