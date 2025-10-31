@@ -4,6 +4,14 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (October 2025)
+### Data Integrity and Real-Time Analytics (October 31, 2025)
+- Added summary cards to AllTransactions page displaying real-time aggregated totals for deposits, withdrawals, and trades
+- Summary cards calculate from approved transactions only, showing total amounts and transaction counts
+- Removed all hardcoded values from AdminDashboard metrics (replaced "+8.2%" with dynamic user count)
+- Verified all dashboard calculations use real database data via analytics endpoints
+- All metrics are dynamically calculated from PostgreSQL database with no mock or placeholder data
+- Backend analytics endpoints (/api/analytics/user, /api/analytics/platform, /api/analytics/manager) aggregate from actual database queries
+
 ### Trade Management System
 - Extended transaction schema with trade-specific fields: quantity (numeric), pricePerShare (numeric), direction (buy/sell enum)
 - Created dedicated TradeRequestDialog component for submitting trade requests with symbol, quantity, price per share, direction, and description
