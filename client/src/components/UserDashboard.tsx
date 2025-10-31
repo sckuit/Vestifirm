@@ -181,7 +181,7 @@ export default function UserDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-semibold mb-2">Dashboard</h1>
-          <p className="text-muted-foreground">Welcome back! Here's your portfolio overview.</p>
+          <p className="text-muted-foreground">Portfolio overview</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
