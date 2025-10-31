@@ -187,7 +187,7 @@ export default function AdminDashboard() {
     { 
       label: "Platform AUM", 
       value: `$${(analytics?.platformAUM || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 
-      delta: { value: "+8.2%", positive: true }, 
+      delta: { value: `${analytics?.totalUsers || 0} users`, positive: true }, 
       icon: DollarSign 
     },
     { 

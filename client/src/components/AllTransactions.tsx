@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Transaction, User, AppSettings } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowDown, ArrowUp, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowUp, TrendingUp, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 
 type EnrichedTransaction = Transaction & {
@@ -45,6 +45,30 @@ export default function AllTransactions() {
     new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
   );
 
+  // Calculate summaries from actual transaction data (approved only)
+  const approvedTransactions = transactions.filter(t => t.status === "approved");
+  
+  const depositSummary = approvedTransactions
+    .filter(t => t.type === "deposit")
+    .reduce((acc, t) => ({
+      count: acc.count + 1,
+      total: acc.total + parseFloat(t.amount)
+    }), { count: 0, total: 0 });
+
+  const withdrawalSummary = approvedTransactions
+    .filter(t => t.type === "withdrawal")
+    .reduce((acc, t) => ({
+      count: acc.count + 1,
+      total: acc.total + Math.abs(parseFloat(t.amount))
+    }), { count: 0, total: 0 });
+
+  const tradeSummary = approvedTransactions
+    .filter(t => t.type === "trade")
+    .reduce((acc, t) => ({
+      count: acc.count + 1,
+      total: acc.total + Math.abs(parseFloat(t.amount))
+    }), { count: 0, total: 0 });
+
   const getTransactionIcon = (type: string) => {
     switch (type) {
       case "deposit":
@@ -78,6 +102,54 @@ export default function AllTransactions() {
         <p className="text-muted-foreground">
           View all your deposits, withdrawals, and trades
         </p>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card data-testid="card-deposits-summary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">Total Deposits</CardTitle>
+            <ArrowDown className="w-4 h-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-green-600" data-testid="text-deposits-total">
+              ${depositSummary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1" data-testid="text-deposits-count">
+              {depositSummary.count} {depositSummary.count === 1 ? 'transaction' : 'transactions'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-withdrawals-summary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">Total Withdrawals</CardTitle>
+            <ArrowUp className="w-4 h-4 text-red-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-red-600" data-testid="text-withdrawals-total">
+              ${withdrawalSummary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1" data-testid="text-withdrawals-count">
+              {withdrawalSummary.count} {withdrawalSummary.count === 1 ? 'transaction' : 'transactions'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-trades-summary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">Total Trades</CardTitle>
+            <TrendingUp className="w-4 h-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-blue-600" data-testid="text-trades-total">
+              ${tradeSummary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1" data-testid="text-trades-count">
+              {tradeSummary.count} {tradeSummary.count === 1 ? 'trade' : 'trades'}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
