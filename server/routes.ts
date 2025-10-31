@@ -718,13 +718,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create transaction
   app.post("/api/transactions", requireRole("admin", "manager", "user"), async (req: Request, res: Response) => {
     try {
-      const { type, amount, symbol, portfolioId, description, quantity, pricePerShare, direction } = req.body;
+      const { type, symbol, portfolioId, description, quantity, pricePerShare, direction, fundingSource } = req.body;
       
-      if (!type || !amount) {
-        return res.status(400).json({ message: "Type and amount are required" });
+      if (!type) {
+        return res.status(400).json({ message: "Type is required" });
       }
 
-      // Validate trade-specific fields
+      // Validate trade-specific fields and calculate amount server-side
+      let calculatedAmount: number;
       if (type === "trade") {
         if (!symbol) {
           return res.status(400).json({ message: "Symbol is required for trade transactions" });
@@ -735,6 +736,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!["buy", "sell"].includes(direction)) {
           return res.status(400).json({ message: "Direction must be 'buy' or 'sell'" });
         }
+        
+        // Server calculates trade amount from quantity * price * direction
+        const qty = parseFloat(quantity);
+        const price = parseFloat(pricePerShare);
+        
+        if (isNaN(qty) || qty <= 0) {
+          return res.status(400).json({ message: "Quantity must be a positive number" });
+        }
+        if (isNaN(price) || price <= 0) {
+          return res.status(400).json({ message: "Price per share must be a positive number" });
+        }
+        
+        // Buy = negative (cash out), Sell = positive (cash in)
+        calculatedAmount = qty * price * (direction === "buy" ? -1 : 1);
+      } else if (type === "deposit") {
+        // Deposits must have positive amount from user input
+        const amount = parseFloat(req.body.amount);
+        if (isNaN(amount) || amount <= 0) {
+          return res.status(400).json({ message: "Deposit amount must be a positive number" });
+        }
+        calculatedAmount = amount;
+      } else if (type === "withdrawal") {
+        // Withdrawals must have negative amount
+        const amount = parseFloat(req.body.amount);
+        if (isNaN(amount) || amount >= 0) {
+          return res.status(400).json({ message: "Withdrawal amount must be a negative number" });
+        }
+        calculatedAmount = amount;
+      } else {
+        return res.status(400).json({ message: "Invalid transaction type" });
       }
 
       // Get the current user to check their role
@@ -743,35 +774,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // Calculate new balance from approved transactions only
+      // Calculate current balance from approved transactions only (server-side, never trust client)
       const userTransactions = await storage.getUserTransactions(req.session.userId!);
       const approvedTransactions = userTransactions.filter(t => t.status === "approved");
       const currentBalance = approvedTransactions.length > 0 
         ? parseFloat(approvedTransactions[0].balanceAfter) 
         : 0;
-      const balanceAfter = currentBalance + parseFloat(amount);
+
+      // Validate sufficient balance for existing balance funding (server-side check)
+      if (type === "trade" && direction === "buy" && fundingSource === "existing_balance") {
+        const tradeAmount = Math.abs(calculatedAmount);
+        if (currentBalance < tradeAmount) {
+          return res.status(400).json({ 
+            message: `Insufficient balance. You need $${tradeAmount.toFixed(2)} but only have $${currentBalance.toFixed(2)}.` 
+          });
+        }
+      }
 
       // Admins create approved transactions, others create pending ones
       const status = user.role === "admin" ? "approved" : "pending";
 
-      const transaction = await storage.createTransaction({
-        userId: req.session.userId!,
-        portfolioId: portfolioId || null,
-        type,
-        amount,
-        symbol: symbol || null,
-        balanceAfter: balanceAfter.toFixed(2),
-        description: description || null,
-        status,
-        createdBy: req.session.userId, // Track creator (self-created)
-        // Trade-specific fields (only for trades)
-        quantity: quantity ? quantity.toString() : null,
-        pricePerShare: pricePerShare ? pricePerShare.toString() : null,
-        direction: direction || null,
-        transactionDate: new Date(),
-      });
+      // If using new deposit for a buy trade, create both deposit and trade transactions
+      if (type === "trade" && direction === "buy" && fundingSource === "new_deposit") {
+        const depositAmount = Math.abs(calculatedAmount);
+        let balanceAfterDeposit = currentBalance + depositAmount;
+        
+        // Create deposit transaction (always positive amount)
+        const depositTransaction = await storage.createTransaction({
+          userId: req.session.userId!,
+          portfolioId: portfolioId || null,
+          type: "deposit",
+          amount: depositAmount.toFixed(2),
+          symbol: null,
+          balanceAfter: balanceAfterDeposit.toFixed(2),
+          description: `Deposit for ${symbol} trade`,
+          status,
+          createdBy: req.session.userId,
+          quantity: null,
+          pricePerShare: null,
+          direction: null,
+          fundingSource: null,
+          transactionDate: new Date(),
+        });
 
-      res.json(transaction);
+        // Create trade transaction - balance after both deposit and trade
+        const balanceAfterTrade = balanceAfterDeposit + calculatedAmount; // deposit adds, buy subtracts
+        const tradeTransaction = await storage.createTransaction({
+          userId: req.session.userId!,
+          portfolioId: portfolioId || null,
+          type: "trade",
+          amount: calculatedAmount.toFixed(2),
+          symbol: symbol || null,
+          balanceAfter: balanceAfterTrade.toFixed(2),
+          description: description || null,
+          status,
+          createdBy: req.session.userId,
+          quantity: quantity.toString(),
+          pricePerShare: pricePerShare.toString(),
+          direction: direction,
+          fundingSource: fundingSource,
+          transactionDate: new Date(),
+        });
+
+        res.json({ deposit: depositTransaction, trade: tradeTransaction });
+      } else {
+        // Normal transaction creation - calculate balance server-side
+        const balanceAfter = currentBalance + calculatedAmount;
+
+        const transaction = await storage.createTransaction({
+          userId: req.session.userId!,
+          portfolioId: portfolioId || null,
+          type: type as "deposit" | "withdrawal" | "trade",
+          amount: calculatedAmount.toFixed(2),
+          symbol: symbol || null,
+          balanceAfter: balanceAfter.toFixed(2),
+          description: description || null,
+          status,
+          createdBy: req.session.userId,
+          quantity: quantity ? quantity.toString() : null,
+          pricePerShare: pricePerShare ? pricePerShare.toString() : null,
+          direction: direction || null,
+          fundingSource: type === "trade" && direction ? fundingSource : null,
+          transactionDate: new Date(),
+        });
+
+        res.json(transaction);
+      }
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }

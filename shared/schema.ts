@@ -78,6 +78,7 @@ export const transactions = pgTable("transactions", {
   quantity: decimal("quantity", { precision: 15, scale: 4 }),
   pricePerShare: decimal("price_per_share", { precision: 15, scale: 2 }),
   direction: text("direction").$type<"buy" | "sell">(),
+  fundingSource: text("funding_source").$type<"existing_balance" | "new_deposit">(),
   transactionDate: timestamp("transaction_date").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

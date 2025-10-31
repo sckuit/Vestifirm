@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Plus, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface TradeRequestDialogProps {
   currentBalance?: number;
@@ -21,6 +23,7 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
   const [quantity, setQuantity] = useState("");
   const [pricePerShare, setPricePerShare] = useState("");
   const [direction, setDirection] = useState<"buy" | "sell">("buy");
+  const [fundingSource, setFundingSource] = useState<"existing_balance" | "new_deposit">("existing_balance");
   const [description, setDescription] = useState("");
   const { toast } = useToast();
 
@@ -33,23 +36,31 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
     ? (parseFloat(quantity) * parseFloat(pricePerShare)) * (direction === "buy" ? -1 : 1)
     : 0;
 
+  // Check if user has sufficient balance for existing balance funding
+  const hasInsufficientBalance = direction === "buy" && 
+    fundingSource === "existing_balance" && 
+    totalAmount !== 0 && 
+    currentBalance < Math.abs(totalAmount);
+
   // Create trade request mutation
   const createTradeMutation = useMutation({
     mutationFn: async () => {
-      const balanceAfter = currentBalance + totalAmount;
+      // Validate sufficient balance for existing balance funding
+      if (hasInsufficientBalance) {
+        throw new Error("Insufficient balance. Please use 'New Deposit' or add funds first.");
+      }
 
+      // Server calculates amount and balanceAfter - don't send them from client
       return await apiRequest("POST", "/api/transactions", {
         portfolioId: null,
         type: "trade",
-        amount: totalAmount.toString(),
         symbol: symbol.toUpperCase(),
-        balanceAfter: balanceAfter.toString(),
         description,
-        transactionDate: new Date().toISOString(),
         // Trade-specific fields
         quantity,
         pricePerShare,
         direction,
+        fundingSource: direction === "buy" ? fundingSource : undefined,
       });
     },
     onSuccess: () => {
@@ -61,10 +72,16 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
       setQuantity("");
       setPricePerShare("");
       setDirection("buy");
+      setFundingSource("existing_balance");
       setDescription("");
+      
+      const message = direction === "buy" && fundingSource === "new_deposit"
+        ? "Trade request and deposit submitted. Both require separate approval."
+        : "Trade request submitted successfully. Awaiting approval.";
+      
       toast({
         title: "Success",
-        description: "Trade request submitted successfully. Awaiting approval.",
+        description: message,
       });
     },
     onError: (error: Error) => {
@@ -113,6 +130,26 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
             </Select>
           </div>
 
+          {direction === "buy" && (
+            <div>
+              <Label>Funding Source</Label>
+              <RadioGroup value={fundingSource} onValueChange={(value) => setFundingSource(value as "existing_balance" | "new_deposit")} data-testid="radio-funding-source">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="existing_balance" id="existing_balance" data-testid="radio-existing-balance" />
+                  <Label htmlFor="existing_balance" className="font-normal cursor-pointer">
+                    Use Existing Balance (${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="new_deposit" id="new_deposit" data-testid="radio-new-deposit" />
+                  <Label htmlFor="new_deposit" className="font-normal cursor-pointer">
+                    New Deposit (will create separate deposit transaction)
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="quantity">Quantity</Label>
@@ -140,6 +177,16 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
             </div>
           </div>
 
+          {hasInsufficientBalance && (
+            <Alert variant="destructive" data-testid="alert-insufficient-balance">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Insufficient balance. You need ${Math.abs(totalAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} but only have ${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. 
+                Please select "New Deposit" as funding source.
+              </AlertDescription>
+            </Alert>
+          )}
+
           {totalAmount !== 0 && (
             <div className="p-4 rounded-md bg-muted">
               <p className="text-sm font-medium">
@@ -149,7 +196,11 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
                 </span>
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                {direction === "buy" ? "This will decrease your balance" : "This will increase your balance"} when approved
+                {direction === "buy" && fundingSource === "new_deposit"
+                  ? "A deposit and trade transaction will be created. Both require admin/manager approval."
+                  : direction === "buy" 
+                  ? "This will decrease your balance when approved" 
+                  : "This will increase your balance when approved"}
               </p>
             </div>
           )}
@@ -169,7 +220,7 @@ export default function TradeRequestDialog({ currentBalance = 0, open, onOpenCha
             className="w-full"
             data-testid="button-submit-trade"
             onClick={() => createTradeMutation.mutate()}
-            disabled={!symbol || !quantity || !pricePerShare || createTradeMutation.isPending}
+            disabled={!symbol || !quantity || !pricePerShare || createTradeMutation.isPending || hasInsufficientBalance}
           >
             {createTradeMutation.isPending ? "Submitting..." : "Submit Trade Request"}
           </Button>
