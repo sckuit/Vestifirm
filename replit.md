@@ -3,6 +3,22 @@
 ## Overview
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
+## Recent Changes (October 2025)
+### Transaction Approval System
+- Implemented pending transaction approval workflow for admins
+- Added "Pending Transactions" tab in AdminDashboard with approve/reject functionality
+- Created API endpoints: GET /api/transactions/pending, PATCH /api/transactions/:id/approve, PATCH /api/transactions/:id/reject
+- All non-admin created transactions start with "pending" status
+- Only approved transactions affect balance calculations and analytics
+
+### User Dashboard Enhancements
+- Fixed balance percentage calculation (was hardcoded "+12.5%", now dynamically calculated)
+- Added balanceChangePercent to user analytics endpoint (profit/loss relative to net deposits)
+- Implemented dashboard footer with three sections:
+  - **Stats Cards**: Approved Trades, Pending Transactions, Total Transactions counts
+  - **Positions List**: Aggregated trade data grouped by symbol with total amounts and averages
+  - **Available Symbols**: Display of all tradeable symbols from database
+
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
@@ -24,8 +40,9 @@ Preferred communication style: Simple, everyday language.
 - **API Design:** RESTful, JSON format, centralized error handling, request logging.
 
 ### Data Model
-**Core Entities:** Users (admin, manager, user, invitee roles), Invitation Codes (usage limits, expiration), Portfolios, Transactions (deposit, withdrawal, trade types), Trade Symbols, Referrals, and App Settings (branding).
+**Core Entities:** Users (admin, manager, user, invitee roles), Invitation Codes (usage limits, expiration), Portfolios, Transactions (deposit, withdrawal, trade types with pending/approved/rejected status), Trade Symbols, Referrals, and App Settings (branding).
 **Database Schema:** UUID primary keys, timestamps, foreign key relationships, Drizzle Zod schemas for validation.
+**Transaction Approval Workflow:** All transactions created by non-admin users start with "pending" status and require admin approval before affecting balances and analytics. Admin-created transactions are auto-approved.
 
 ### Build & Deployment
 - **Development:** Vite dev server with HMR, Express server with `tsx`, concurrent client/server development.

@@ -71,6 +71,7 @@ export const transactions = pgTable("transactions", {
   symbol: text("symbol"),
   balanceAfter: decimal("balance_after", { precision: 15, scale: 2 }).notNull(),
   description: text("description"),
+  status: text("status").default("pending").notNull().$type<"pending" | "approved" | "rejected">(),
   createdBy: varchar("created_by").references(() => users.id),
   transactionDate: timestamp("transaction_date").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),

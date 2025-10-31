@@ -669,10 +669,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Get user's current balance from latest transaction
+      // Get the creator user to check their role
+      const creator = await storage.getUser(req.session.userId!);
+      if (!creator) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Get user's current balance from latest approved transactions only
       const userTransactions = await storage.getUserTransactions(userId);
-      const currentBalance = userTransactions.length > 0 
-        ? parseFloat(userTransactions[0].balanceAfter)
+      const approvedTransactions = userTransactions.filter(t => t.status === "approved");
+      const currentBalance = approvedTransactions.length > 0 
+        ? parseFloat(approvedTransactions[0].balanceAfter)
         : 0;
 
       // Calculate new balance
@@ -686,6 +693,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         newBalance += parseFloat(amount);
       }
 
+      // Admins create approved transactions, managers create pending ones
+      const status = creator.role === "admin" ? "approved" : "pending";
+
       // Create transaction
       const transaction = await storage.createTransaction({
         userId,
@@ -694,6 +704,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         symbol,
         balanceAfter: newBalance.toString(),
         description,
+        status,
         createdBy: req.session.userId, // Track who created it
         transactionDate: new Date(),
       });
@@ -713,12 +724,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Type and amount are required" });
       }
 
-      // Calculate new balance (simplified - in production you'd query current balance)
+      // Get the current user to check their role
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Calculate new balance from approved transactions only
       const userTransactions = await storage.getUserTransactions(req.session.userId!);
-      const currentBalance = userTransactions.length > 0 
-        ? parseFloat(userTransactions[0].balanceAfter) 
+      const approvedTransactions = userTransactions.filter(t => t.status === "approved");
+      const currentBalance = approvedTransactions.length > 0 
+        ? parseFloat(approvedTransactions[0].balanceAfter) 
         : 0;
       const balanceAfter = currentBalance + parseFloat(amount);
+
+      // Admins create approved transactions, others create pending ones
+      const status = user.role === "admin" ? "approved" : "pending";
 
       const transaction = await storage.createTransaction({
         userId: req.session.userId!,
@@ -728,11 +749,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
         symbol: symbol || null,
         balanceAfter: balanceAfter.toFixed(2),
         description: description || null,
+        status,
         createdBy: req.session.userId, // Track creator (self-created)
         transactionDate: new Date(),
       });
 
       res.json(transaction);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Get pending transactions (Admin only)
+  app.get("/api/transactions/pending", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const allTransactions = await storage.getAllTransactions();
+      const pendingTransactions = allTransactions.filter(t => t.status === "pending");
+      
+      // Enrich with user information
+      const enrichedTransactions = await Promise.all(pendingTransactions.map(async (t) => {
+        const user = await storage.getUser(t.userId);
+        const creator = t.createdBy ? await storage.getUser(t.createdBy) : null;
+        
+        return {
+          ...t,
+          userName: user?.name || "Unknown",
+          userEmail: user?.email || "Unknown",
+          creatorName: creator?.name || user?.name || "Self",
+        };
+      }));
+      
+      // Sort by most recent first
+      enrichedTransactions.sort((a, b) => 
+        new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+      );
+      
+      res.json(enrichedTransactions);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Approve transaction (Admin only)
+  app.patch("/api/transactions/:id/approve", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updated = await storage.updateTransactionStatus(id, "approved");
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+      
+      res.json({ message: "Transaction approved successfully", transaction: updated });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Reject transaction (Admin only)
+  app.patch("/api/transactions/:id/reject", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updated = await storage.updateTransactionStatus(id, "rejected");
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+      
+      res.json({ message: "Transaction rejected successfully", transaction: updated });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
@@ -870,16 +954,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const users = await storage.getAllUsers();
       const transactions = await storage.getAllTransactions();
       
+      // Only count approved transactions for analytics
+      const approvedTransactions = transactions.filter(t => t.status === "approved");
+      
       const totalUsers = users.length;
       const activeUsers = users.filter(u => u.status === "active").length;
       const pendingUsers = users.filter(u => u.status === "pending").length;
       
-      const totalTransactions = transactions.length;
-      const totalVolume = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const totalTransactions = approvedTransactions.length;
+      const totalVolume = approvedTransactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
       
-      // Calculate platform AUM (sum of all positive balances)
+      // Calculate platform AUM (sum of all positive balances from approved transactions)
       const latestBalances = new Map<string, number>();
-      transactions.forEach(t => {
+      approvedTransactions.forEach(t => {
         latestBalances.set(t.userId, parseFloat(t.balanceAfter));
       });
       const platformAUM = Array.from(latestBalances.values()).reduce((sum, balance) => sum + balance, 0);
@@ -903,21 +990,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const transactions = await storage.getUserTransactions(req.session.userId!);
       const portfolios = await storage.getUserPortfolios(req.session.userId!);
       
-      const deposits = transactions.filter(t => t.type === "deposit");
-      const withdrawals = transactions.filter(t => t.type === "withdrawal");
-      const trades = transactions.filter(t => t.type === "trade");
+      // Only count approved transactions for analytics
+      const approvedTransactions = transactions.filter(t => t.status === "approved");
+      const pendingTransactions = transactions.filter(t => t.status === "pending");
+      
+      const deposits = approvedTransactions.filter(t => t.type === "deposit");
+      const withdrawals = approvedTransactions.filter(t => t.type === "withdrawal");
+      const trades = approvedTransactions.filter(t => t.type === "trade");
       
       const totalDeposits = deposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
       const totalWithdrawals = Math.abs(withdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
       
-      const currentBalance = transactions.length > 0 ? parseFloat(transactions[0].balanceAfter) : 0;
+      const currentBalance = approvedTransactions.length > 0 ? parseFloat(approvedTransactions[0].balanceAfter) : 0;
+      
+      // Calculate balance percentage change (profit/loss relative to net deposits)
+      const netDeposits = totalDeposits - totalWithdrawals;
+      let balanceChangePercent = 0;
+      if (netDeposits > 0) {
+        balanceChangePercent = ((currentBalance - netDeposits) / netDeposits) * 100;
+      }
 
       res.json({
         portfolioCount: portfolios.length,
         totalDeposits,
         totalWithdrawals,
         currentBalance,
-        totalTransactions: transactions.length,
+        balanceChangePercent,
+        totalTransactions: approvedTransactions.length,
+        pendingTransactions: pendingTransactions.length,
         deposits: deposits.length,
         withdrawals: withdrawals.length,
         trades: trades.length,
@@ -932,8 +1032,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const transactions = await storage.getUserTransactions(req.session.userId!);
       
+      // Only use approved transactions for trends
+      const approvedTransactions = transactions.filter(t => t.status === "approved");
+      
       // Sort transactions by date (oldest first for trend calculation)
-      const sortedTransactions = [...transactions].sort((a, b) => 
+      const sortedTransactions = [...approvedTransactions].sort((a, b) => 
         new Date(a.transactionDate).getTime() - new Date(b.transactionDate).getTime()
       );
 
@@ -973,12 +1076,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const users = await storage.getAllUsers();
       const allTransactions = await storage.getAllTransactions();
       
+      // Only count approved transactions
+      const approvedTransactions = allTransactions.filter(t => t.status === "approved");
+      
       // Filter to only regular users and invitees (not admins or other managers)
       const manageableUsers = users.filter(u => u.role === "user" || u.role === "invitee");
       
       // Calculate per-user portfolio data
       const userPortfolios = manageableUsers.map(user => {
-        const userTransactions = allTransactions.filter(t => t.userId === user.id);
+        const userTransactions = approvedTransactions.filter(t => t.userId === user.id);
         
         // Sort transactions by date descending to get the most recent balance
         const sortedTransactions = [...userTransactions].sort((a, b) => 
@@ -1029,12 +1135,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allTransactions = await storage.getAllTransactions();
       const appSettings = await storage.getAppSettings();
       
+      // Only count approved transactions for financials
+      const approvedTransactions = allTransactions.filter(t => t.status === "approved");
+      
       // Get platform revenue rate from settings (convert from percentage to decimal)
       const platformFeeRate = appSettings ? parseFloat(appSettings.platformRevenueRate) / 100 : 0.025;
       
       // Calculate per-user financial data
       const userFinancials = users.map(user => {
-        const userTransactions = allTransactions.filter(t => t.userId === user.id);
+        const userTransactions = approvedTransactions.filter(t => t.userId === user.id);
         
         // Sort transactions by date descending to get the most recent balance
         const sortedTransactions = [...userTransactions].sort((a, b) => 
@@ -1073,7 +1182,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalPNL = userFinancials.reduce((sum, u) => sum + u.pnl, 0);
       
       // Calculate total revenue using dynamic platform fee rate
-      const totalRevenue = allTransactions.reduce((sum, t) => 
+      const totalRevenue = approvedTransactions.reduce((sum, t) => 
         sum + Math.abs(parseFloat(t.amount)) * platformFeeRate, 0
       );
 
@@ -1086,7 +1195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalRevenue,
           totalUsers: users.length,
           activeUsers: users.filter(u => u.status === "active").length,
-          totalTransactions: allTransactions.length,
+          totalTransactions: approvedTransactions.length,
         },
         userFinancials: userFinancials.sort((a, b) => b.currentBalance - a.currentBalance),
       });

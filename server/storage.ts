@@ -54,6 +54,7 @@ export interface IStorage {
   getUserTransactions(userId: string): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
   getAllTransactions(): Promise<Transaction[]>;
+  updateTransactionStatus(id: string, status: "pending" | "approved" | "rejected"): Promise<Transaction | undefined>;
   
   // Trade symbol operations
   getTradeSymbol(symbol: string): Promise<TradeSymbol | undefined>;
@@ -191,6 +192,11 @@ export class DbStorage implements IStorage {
 
   async getAllTransactions(): Promise<Transaction[]> {
     return await db.select().from(transactions).orderBy(desc(transactions.transactionDate));
+  }
+
+  async updateTransactionStatus(id: string, status: "pending" | "approved" | "rejected"): Promise<Transaction | undefined> {
+    const result = await db.update(transactions).set({ status }).where(eq(transactions.id, id)).returning();
+    return result[0];
   }
 
   // Trade symbol operations

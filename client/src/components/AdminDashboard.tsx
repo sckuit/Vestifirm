@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { User, InvitationCode } from "@shared/schema";
+import type { User, InvitationCode, Transaction } from "@shared/schema";
 import MetricCard from "./MetricCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, DollarSign, Share2, TrendingUp, Check, X, Plus } from "lucide-react";
+import { Users, DollarSign, Share2, TrendingUp, Check, X, Plus, Receipt } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -122,6 +122,61 @@ export default function AdminDashboard() {
     },
   });
 
+  // Fetch pending transactions
+  type PendingTransaction = Transaction & {
+    userName: string;
+    userEmail: string;
+    creatorName: string;
+  };
+  
+  const { data: pendingTransactions = [], isLoading: transactionsLoading } = useQuery<PendingTransaction[]>({
+    queryKey: ["/api/transactions/pending"],
+  });
+
+  // Approve transaction mutation
+  const approveTransactionMutation = useMutation({
+    mutationFn: async (transactionId: string) => {
+      return await apiRequest("PATCH", `/api/transactions/${transactionId}/approve`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/platform"] });
+      toast({
+        title: "Success",
+        description: "Transaction approved successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Reject transaction mutation
+  const rejectTransactionMutation = useMutation({
+    mutationFn: async (transactionId: string) => {
+      return await apiRequest("PATCH", `/api/transactions/${transactionId}/reject`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/platform"] });
+      toast({
+        title: "Success",
+        description: "Transaction rejected",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const metrics = [
     { 
       label: "Total Users", 
@@ -178,9 +233,15 @@ export default function AdminDashboard() {
         <TabsList>
           <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
           <TabsTrigger value="pending" data-testid="tab-pending">
-            Pending Approvals
+            Pending Users
             <Badge variant="secondary" className="ml-2">
               {pendingUsers.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="pending-transactions" data-testid="tab-pending-transactions">
+            Pending Transactions
+            <Badge variant="secondary" className="ml-2">
+              {pendingTransactions.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="users" data-testid="tab-users">All Users</TabsTrigger>
@@ -242,6 +303,83 @@ export default function AdminDashboard() {
                           data-testid={`button-reject-${user.id}`}
                           onClick={() => rejectMutation.mutate(user.id)}
                           disabled={rejectMutation.isPending}
+                        >
+                          <X className="w-4 h-4 mr-1" />
+                          Reject
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="pending-transactions" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle>Pending Transaction Approvals</CardTitle>
+              <Badge variant="secondary">{pendingTransactions.length} pending</Badge>
+            </CardHeader>
+            <CardContent>
+              {transactionsLoading ? (
+                <p className="text-muted-foreground">Loading transactions...</p>
+              ) : pendingTransactions.length === 0 ? (
+                <p className="text-muted-foreground">No pending transactions</p>
+              ) : (
+                <div className="space-y-4">
+                  {pendingTransactions.map((transaction) => (
+                    <div
+                      key={transaction.id}
+                      data-testid={`pending-transaction-${transaction.id}`}
+                      className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <p className="font-medium">{transaction.userName}</p>
+                          <Badge variant="outline" className="capitalize">{transaction.type}</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{transaction.userEmail}</p>
+                        <div className="flex items-center gap-4 mt-2 text-sm">
+                          <span className="text-muted-foreground">
+                            Amount: <span className="font-semibold font-mono">${parseFloat(transaction.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                          </span>
+                          {transaction.symbol && (
+                            <span className="text-muted-foreground">
+                              Symbol: <span className="font-semibold font-mono">{transaction.symbol}</span>
+                            </span>
+                          )}
+                          <span className="text-muted-foreground">
+                            Created by: <span className="font-medium">{transaction.creatorName}</span>
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Date: {format(new Date(transaction.transactionDate), "MMM d, yyyy h:mm a")}
+                        </p>
+                        {transaction.description && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Note: {transaction.description}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="default"
+                          data-testid={`button-approve-transaction-${transaction.id}`}
+                          onClick={() => approveTransactionMutation.mutate(transaction.id)}
+                          disabled={approveTransactionMutation.isPending}
+                        >
+                          <Check className="w-4 h-4 mr-1" />
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          data-testid={`button-reject-transaction-${transaction.id}`}
+                          onClick={() => rejectTransactionMutation.mutate(transaction.id)}
+                          disabled={rejectTransactionMutation.isPending}
                         >
                           <X className="w-4 h-4 mr-1" />
                           Reject

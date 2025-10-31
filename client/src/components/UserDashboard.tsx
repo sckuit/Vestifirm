@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Portfolio, Transaction } from "@shared/schema";
+import type { Portfolio, Transaction, TradeSymbol } from "@shared/schema";
 import MetricCard from "./MetricCard";
 import TransactionTable from "./TransactionTable";
 import PortfolioChart from "./PortfolioChart";
@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Wallet, TrendingUp, ArrowDownCircle, ArrowUpCircle, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Wallet, TrendingUp, ArrowDownCircle, ArrowUpCircle, Plus, Activity, Clock, CheckCircle, BarChart3, Hash } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function UserDashboard() {
@@ -38,7 +39,9 @@ export default function UserDashboard() {
     totalDeposits: number;
     totalWithdrawals: number;
     currentBalance: number;
+    balanceChangePercent: number;
     totalTransactions: number;
+    pendingTransactions: number;
     deposits: number;
     withdrawals: number;
     trades: number;
@@ -46,8 +49,34 @@ export default function UserDashboard() {
     queryKey: ["/api/analytics/user"],
   });
 
+  // Fetch trade symbols
+  const { data: tradeSymbols = [] } = useQuery<TradeSymbol[]>({
+    queryKey: ["/api/trade-symbols"],
+  });
+
   // Calculate portfolio total value
   const portfolioValue = portfolios.reduce((sum, p) => sum + parseFloat(p.totalValue), 0);
+
+  // Calculate positions from trade transactions (approved only)
+  const positions = transactions
+    .filter(t => t.type === "trade" && t.status === "approved" && t.symbol)
+    .reduce((acc, t) => {
+      const symbol = t.symbol!;
+      if (!acc[symbol]) {
+        acc[symbol] = {
+          symbol,
+          totalAmount: 0,
+          tradeCount: 0,
+          transactions: []
+        };
+      }
+      acc[symbol].totalAmount += parseFloat(t.amount);
+      acc[symbol].tradeCount += 1;
+      acc[symbol].transactions.push(t);
+      return acc;
+    }, {} as Record<string, { symbol: string; totalAmount: number; tradeCount: number; transactions: Transaction[] }>);
+
+  const positionsList = Object.values(positions).sort((a, b) => b.totalAmount - a.totalAmount);
 
   // Create transaction mutation
   const createTransactionMutation = useMutation({
@@ -99,7 +128,12 @@ export default function UserDashboard() {
     {
       label: "Current Balance",
       value: `$${(analytics?.currentBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      delta: { value: "+12.5%", positive: true },
+      delta: { 
+        value: analytics?.balanceChangePercent !== undefined 
+          ? `${analytics.balanceChangePercent >= 0 ? '+' : ''}${analytics.balanceChangePercent.toFixed(1)}%` 
+          : "0%", 
+        positive: (analytics?.balanceChangePercent || 0) >= 0 
+      },
       icon: Wallet,
     },
     {
@@ -254,6 +288,139 @@ export default function UserDashboard() {
           </div>
         </div>
       )}
+
+      {/* Dashboard Footer with Stats, Positions, and Symbols */}
+      <div className="space-y-6 mt-6">
+        {/* Stats Cards */}
+        <div>
+          <h2 className="text-xl font-semibold mb-4">Transaction Statistics</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card data-testid="card-approved-trades">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+                <CardTitle className="text-sm font-medium">Approved Trades</CardTitle>
+                <Activity className="w-4 h-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-semibold" data-testid="text-approved-trades-count">
+                  {analytics?.trades || 0}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Total completed trades
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card data-testid="card-pending-transactions">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+                <CardTitle className="text-sm font-medium">Pending Transactions</CardTitle>
+                <Clock className="w-4 h-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-semibold" data-testid="text-pending-transactions-count">
+                  {analytics?.pendingTransactions || 0}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Awaiting approval
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card data-testid="card-total-transactions">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+                <CardTitle className="text-sm font-medium">Total Transactions</CardTitle>
+                <CheckCircle className="w-4 h-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-semibold" data-testid="text-total-transactions-count">
+                  {analytics?.totalTransactions || 0}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  All approved transactions
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Positions List */}
+        <div>
+          <h2 className="text-xl font-semibold mb-4">Trading Positions</h2>
+          <Card>
+            <CardContent className="p-6">
+              {positionsList.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4" data-testid="text-no-positions">
+                  No trading positions yet. Start trading to build your positions.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {positionsList.map((position) => (
+                    <div
+                      key={position.symbol}
+                      data-testid={`position-${position.symbol}`}
+                      className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-md bg-primary/10">
+                          <BarChart3 className="w-5 h-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold font-mono text-lg" data-testid={`text-position-symbol-${position.symbol}`}>
+                            {position.symbol}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {position.tradeCount} {position.tradeCount === 1 ? 'trade' : 'trades'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold font-mono" data-testid={`text-position-amount-${position.symbol}`}>
+                          ${position.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Avg: ${(position.totalAmount / position.tradeCount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Available Symbols List */}
+        <div>
+          <h2 className="text-xl font-semibold mb-4">Available Trading Symbols</h2>
+          <Card>
+            <CardContent className="p-6">
+              {tradeSymbols.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4" data-testid="text-no-symbols">
+                  No trading symbols available yet.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {tradeSymbols.map((symbol) => (
+                    <Badge
+                      key={symbol.id}
+                      variant="secondary"
+                      data-testid={`symbol-${symbol.symbol}`}
+                      className="px-3 py-1.5 font-mono text-sm"
+                    >
+                      <Hash className="w-3 h-3 mr-1" />
+                      {symbol.symbol}
+                      {symbol.name && (
+                        <span className="ml-1 text-xs text-muted-foreground">
+                          {symbol.name}
+                        </span>
+                      )}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
