@@ -45,29 +45,54 @@ export default function AllTransactions() {
     new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
   );
 
-  // Calculate summaries from actual transaction data (approved only)
+  // Calculate summaries from actual transaction data (approved and pending separately)
   const approvedTransactions = transactions.filter(t => t.status === "approved");
+  const pendingTransactions = transactions.filter(t => t.status === "pending");
   
-  const depositSummary = approvedTransactions
-    .filter(t => t.type === "deposit")
-    .reduce((acc, t) => ({
-      count: acc.count + 1,
-      total: acc.total + parseFloat(t.amount)
-    }), { count: 0, total: 0 });
+  const depositSummary = {
+    approved: approvedTransactions
+      .filter(t => t.type === "deposit")
+      .reduce((acc, t) => ({
+        count: acc.count + 1,
+        total: acc.total + parseFloat(t.amount)
+      }), { count: 0, total: 0 }),
+    pending: pendingTransactions
+      .filter(t => t.type === "deposit")
+      .reduce((acc, t) => ({
+        count: acc.count + 1,
+        total: acc.total + parseFloat(t.amount)
+      }), { count: 0, total: 0 })
+  };
 
-  const withdrawalSummary = approvedTransactions
-    .filter(t => t.type === "withdrawal")
-    .reduce((acc, t) => ({
-      count: acc.count + 1,
-      total: acc.total + Math.abs(parseFloat(t.amount))
-    }), { count: 0, total: 0 });
+  const withdrawalSummary = {
+    approved: approvedTransactions
+      .filter(t => t.type === "withdrawal")
+      .reduce((acc, t) => ({
+        count: acc.count + 1,
+        total: acc.total + Math.abs(parseFloat(t.amount))
+      }), { count: 0, total: 0 }),
+    pending: pendingTransactions
+      .filter(t => t.type === "withdrawal")
+      .reduce((acc, t) => ({
+        count: acc.count + 1,
+        total: acc.total + Math.abs(parseFloat(t.amount))
+      }), { count: 0, total: 0 })
+  };
 
-  const tradeSummary = approvedTransactions
-    .filter(t => t.type === "trade")
-    .reduce((acc, t) => ({
-      count: acc.count + 1,
-      total: acc.total + Math.abs(parseFloat(t.amount))
-    }), { count: 0, total: 0 });
+  const tradeSummary = {
+    approved: approvedTransactions
+      .filter(t => t.type === "trade")
+      .reduce((acc, t) => ({
+        count: acc.count + 1,
+        total: acc.total + Math.abs(parseFloat(t.amount))
+      }), { count: 0, total: 0 }),
+    pending: pendingTransactions
+      .filter(t => t.type === "trade")
+      .reduce((acc, t) => ({
+        count: acc.count + 1,
+        total: acc.total + Math.abs(parseFloat(t.amount))
+      }), { count: 0, total: 0 })
+  };
 
   const getTransactionIcon = (type: string) => {
     switch (type) {
@@ -112,12 +137,26 @@ export default function AllTransactions() {
             <ArrowDown className="w-4 h-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold text-green-600" data-testid="text-deposits-total">
-              ${depositSummary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <div className="space-y-2">
+              <div>
+                <div className="text-2xl font-semibold text-green-600" data-testid="text-deposits-approved-total">
+                  ${depositSummary.approved.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <p className="text-xs text-muted-foreground" data-testid="text-deposits-approved-count">
+                  {depositSummary.approved.count} approved
+                </p>
+              </div>
+              {depositSummary.pending.count > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground" data-testid="text-deposits-pending-total">
+                    ${depositSummary.pending.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-xs text-muted-foreground" data-testid="text-deposits-pending-count">
+                    {depositSummary.pending.count} pending
+                  </p>
+                </div>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1" data-testid="text-deposits-count">
-              {depositSummary.count} {depositSummary.count === 1 ? 'transaction' : 'transactions'}
-            </p>
           </CardContent>
         </Card>
 
@@ -127,12 +166,26 @@ export default function AllTransactions() {
             <ArrowUp className="w-4 h-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold text-red-600" data-testid="text-withdrawals-total">
-              ${withdrawalSummary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <div className="space-y-2">
+              <div>
+                <div className="text-2xl font-semibold text-red-600" data-testid="text-withdrawals-approved-total">
+                  ${withdrawalSummary.approved.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <p className="text-xs text-muted-foreground" data-testid="text-withdrawals-approved-count">
+                  {withdrawalSummary.approved.count} approved
+                </p>
+              </div>
+              {withdrawalSummary.pending.count > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground" data-testid="text-withdrawals-pending-total">
+                    ${withdrawalSummary.pending.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-xs text-muted-foreground" data-testid="text-withdrawals-pending-count">
+                    {withdrawalSummary.pending.count} pending
+                  </p>
+                </div>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1" data-testid="text-withdrawals-count">
-              {withdrawalSummary.count} {withdrawalSummary.count === 1 ? 'transaction' : 'transactions'}
-            </p>
           </CardContent>
         </Card>
 
@@ -142,12 +195,26 @@ export default function AllTransactions() {
             <TrendingUp className="w-4 h-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold text-blue-600" data-testid="text-trades-total">
-              ${tradeSummary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <div className="space-y-2">
+              <div>
+                <div className="text-2xl font-semibold text-blue-600" data-testid="text-trades-approved-total">
+                  ${tradeSummary.approved.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <p className="text-xs text-muted-foreground" data-testid="text-trades-approved-count">
+                  {tradeSummary.approved.count} approved
+                </p>
+              </div>
+              {tradeSummary.pending.count > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground" data-testid="text-trades-pending-total">
+                    ${tradeSummary.pending.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-xs text-muted-foreground" data-testid="text-trades-pending-count">
+                    {tradeSummary.pending.count} pending
+                  </p>
+                </div>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1" data-testid="text-trades-count">
-              {tradeSummary.count} {tradeSummary.count === 1 ? 'trade' : 'trades'}
-            </p>
           </CardContent>
         </Card>
       </div>
