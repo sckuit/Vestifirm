@@ -46,6 +46,11 @@ export default function UserDashboard() {
     deposits: number;
     withdrawals: number;
     trades: number;
+    pendingDepositsCount: number;
+    pendingDepositsTotal: number;
+    pendingWithdrawalsCount: number;
+    pendingWithdrawalsTotal: number;
+    pendingTradesCount: number;
   }>({
     queryKey: ["/api/analytics/user"],
   });
@@ -131,37 +136,18 @@ export default function UserDashboard() {
     },
   });
 
-  const metrics = [
-    {
-      label: "Current Balance",
-      value: `$${(analytics?.currentBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      delta: { 
-        value: analytics?.balanceChangePercent !== undefined 
-          ? `${analytics.balanceChangePercent >= 0 ? '+' : ''}${analytics.balanceChangePercent.toFixed(1)}%` 
-          : "0%", 
-        positive: (analytics?.balanceChangePercent || 0) >= 0 
-      },
-      icon: Wallet,
+  // Current Balance metric (keep using MetricCard)
+  const balanceMetric = {
+    label: "Current Balance",
+    value: `$${(analytics?.currentBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    delta: { 
+      value: analytics?.balanceChangePercent !== undefined 
+        ? `${analytics.balanceChangePercent >= 0 ? '+' : ''}${analytics.balanceChangePercent.toFixed(1)}%` 
+        : "0%", 
+      positive: (analytics?.balanceChangePercent || 0) >= 0 
     },
-    {
-      label: "Total Deposits",
-      value: `$${(analytics?.totalDeposits || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      delta: { value: `${analytics?.deposits || 0} transactions`, positive: true },
-      icon: ArrowDownCircle,
-    },
-    {
-      label: "Total Withdrawals",
-      value: `$${(analytics?.totalWithdrawals || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      delta: { value: `${analytics?.withdrawals || 0} transactions`, positive: true },
-      icon: ArrowUpCircle,
-    },
-    {
-      label: "Total Trades",
-      value: (analytics?.trades || 0).toString(),
-      delta: { value: `${analytics?.totalTransactions || 0} total txns`, positive: true },
-      icon: TrendingUp,
-    },
-  ];
+    icon: Wallet,
+  };
 
   // Transform transactions for display
   const displayTransactions = transactions.slice(0, 5).map(t => ({
@@ -266,9 +252,98 @@ export default function UserDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {metrics.map((metric) => (
-          <MetricCard key={metric.label} {...metric} />
-        ))}
+        {/* Current Balance - Keep using MetricCard */}
+        <MetricCard {...balanceMetric} />
+
+        {/* Total Deposits - Show approved and pending */}
+        <Card data-testid="card-deposits-summary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">Total Deposits</CardTitle>
+            <ArrowDownCircle className="w-4 h-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div>
+                <div className="text-2xl font-semibold text-green-600" data-testid="text-deposits-approved-total">
+                  ${(analytics?.totalDeposits || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <p className="text-xs text-muted-foreground" data-testid="text-deposits-approved-count">
+                  {analytics?.deposits || 0} approved
+                </p>
+              </div>
+              {(analytics?.pendingDepositsCount || 0) > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground" data-testid="text-deposits-pending-total">
+                    ${(analytics?.pendingDepositsTotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-xs text-muted-foreground" data-testid="text-deposits-pending-count">
+                    {analytics?.pendingDepositsCount || 0} pending
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Total Withdrawals - Show approved and pending */}
+        <Card data-testid="card-withdrawals-summary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">Total Withdrawals</CardTitle>
+            <ArrowUpCircle className="w-4 h-4 text-red-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div>
+                <div className="text-2xl font-semibold text-red-600" data-testid="text-withdrawals-approved-total">
+                  ${(analytics?.totalWithdrawals || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <p className="text-xs text-muted-foreground" data-testid="text-withdrawals-approved-count">
+                  {analytics?.withdrawals || 0} approved
+                </p>
+              </div>
+              {(analytics?.pendingWithdrawalsCount || 0) > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground" data-testid="text-withdrawals-pending-total">
+                    ${(analytics?.pendingWithdrawalsTotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-xs text-muted-foreground" data-testid="text-withdrawals-pending-count">
+                    {analytics?.pendingWithdrawalsCount || 0} pending
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Total Trades - Show approved and pending */}
+        <Card data-testid="card-trades-summary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">Total Trades</CardTitle>
+            <TrendingUp className="w-4 h-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div>
+                <div className="text-2xl font-semibold text-blue-600" data-testid="text-trades-approved-count">
+                  {analytics?.trades || 0}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  approved trades
+                </p>
+              </div>
+              {(analytics?.pendingTradesCount || 0) > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-sm font-medium text-muted-foreground" data-testid="text-trades-pending-count">
+                    {analytics?.pendingTradesCount || 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    pending trades
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {portfoliosLoading || transactionsLoading ? (
