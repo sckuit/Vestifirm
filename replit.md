@@ -63,8 +63,8 @@ Preferred communication style: Simple, everyday language.
 - **API Design:** RESTful, JSON format, centralized error handling, request logging.
 
 ### Data Model
-**Core Entities:** Users (admin, manager, user, invitee roles), Invitation Codes (usage limits, expiration), Portfolios, Transactions (deposit, withdrawal, trade types with pending/approved/rejected status), Trade Symbols, Referrals, and App Settings (branding).
-**Database Schema:** UUID primary keys, timestamps, foreign key relationships, Drizzle Zod schemas for validation.
+**Core Entities:** Users (admin, manager, user, invitee roles), Invitation Codes (usage limits, expiration, uses_left for flexible quota management), Portfolios, Transactions (deposit, withdrawal, trade types with pending/approved/rejected status), Trade Symbols, Referrals, and App Settings (branding).
+**Database Schema:** UUID primary keys, timestamps, foreign key relationships, Drizzle Zod schemas for validation. Invitation codes table includes both max_uses/current_uses and uses_left columns for backward compatibility and flexible quota patterns.
 **Transaction Approval Workflow:** All transactions created by non-admin users start with "pending" status and require admin approval before affecting balances and analytics. Admin-created transactions are auto-approved.
 
 ### Build & Deployment
