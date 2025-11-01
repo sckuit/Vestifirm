@@ -194,14 +194,14 @@
   --chart-4: 160 60% 50%;
   --chart-5: 140 55% 52%;
 
-  --shadow-2xs: 0px 1px 2px 0px hsl(210 10% 2% / 0.3);
-  --shadow-xs: 0px 1px 2px 0px hsl(210 10% 2% / 0.4);
-  --shadow-sm: 0px 1px 2px 0px hsl(210 10% 2% / 0.3), 0px 1px 3px 0px hsl(210 10% 2% / 0.5);
-  --shadow: 0px 1px 3px 0px hsl(210 10% 2% / 0.6), 0px 1px 2px -1px hsl(210 10% 2% / 0.6);
-  --shadow-md: 0px 4px 6px -1px hsl(210 10% 2% / 0.6), 0px 2px 4px -2px hsl(210 10% 2% / 0.6);
-  --shadow-lg: 0px 10px 15px -3px hsl(210 10% 2% / 0.6), 0px 4px 6px -4px hsl(210 10% 2% / 0.6);
-  --shadow-xl: 0px 20px 25px -5px hsl(210 10% 2% / 0.6), 0px 8px 10px -6px hsl(210 10% 2% / 0.6);
-  --shadow-2xl: 0px 25px 50px -12px hsl(210 10% 2% / 0.7);
+  --shadow-2xs: 0px 1px 2px 0px hsl(210 10% 2% / 0.4);
+  --shadow-xs: 0px 1px 2px 0px hsl(210 10% 2% / 0.5);
+  --shadow-sm: 0px 1px 2px 0px hsl(210 10% 2% / 0.4), 0px 1px 3px 0px hsl(210 10% 2% / 0.6);
+  --shadow: 0px 1px 3px 0px hsl(210 10% 2% / 0.7), 0px 1px 2px -1px hsl(210 10% 2% / 0.7);
+  --shadow-md: 0px 4px 6px -1px hsl(210 10% 2% / 0.7), 0px 2px 4px -2px hsl(210 10% 2% / 0.7);
+  --shadow-lg: 0px 10px 15px -3px hsl(210 10% 2% / 0.7), 0px 4px 6px -4px hsl(210 10% 2% / 0.7);
+  --shadow-xl: 0px 20px 25px -5px hsl(210 10% 2% / 0.7), 0px 8px 10px -6px hsl(210 10% 2% / 0.7);
+  --shadow-2xl: 0px 25px 50px -12px hsl(210 10% 2% / 0.85);
 
   /* Fallback for older browsers */
   --sidebar-primary-border: hsl(var(--sidebar-primary));
