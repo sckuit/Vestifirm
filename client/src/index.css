@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Color Palette - Extrapolated from color-900 and color-950 */
+/* --color-50: hsl(106 85 95); */
+/* --color-100: hsl(106 89 86); */
+/* --color-200: hsl(106 88 77); */
+/* --color-300: hsl(106 88 68); */
+/* --color-400: hsl(106 88 59); */
+/* --color-500: hsl(106 88 51); */
+/* --color-600: hsl(106 88 42); */
+/* --color-700: hsl(106 88 33); */
+/* --color-800: hsl(106 88 24); */
+/* --color-900: hsl(106 87 15); */
+/* --color-950: hsl(106 88 6); */
+
 /* LIGHT MODE */
 :root {
   --button-outline: rgba(0,0,0, .10);
