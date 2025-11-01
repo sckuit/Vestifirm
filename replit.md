@@ -3,6 +3,15 @@
 ## Overview
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
+## Recent Changes (November 2025)
+### Transaction Status Visibility and Detail Modal (November 1, 2025)
+- Added status badges to all transaction rows for all user types (approved=green, pending=gray, rejected=red)
+- Created TransactionDetailModal component showing comprehensive transaction details
+- Made all transaction rows clickable to open detail modal with full information
+- Modal displays: type, date, status, amount, balance after, trade details (symbol, direction, quantity, price), funding source, description, transaction ID
+- Verified backend correctly excludes rejected transactions from balance calculations and analytics
+- Rejected transactions are displayed but don't affect balance or metrics calculations
+
 ## Recent Changes (October 2025)
 ### Approved and Pending Transaction Breakdowns (October 31, 2025)
 - Extended approved/pending display pattern across entire application
