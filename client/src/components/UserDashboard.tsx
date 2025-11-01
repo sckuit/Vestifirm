@@ -7,6 +7,7 @@ import TransactionTable from "./TransactionTable";
 import PortfolioChart from "./PortfolioChart";
 import TradeRequestDialog from "./TradeRequestDialog";
 import TransactionDetailModal from "./TransactionDetailModal";
+import PositionDetailModal from "./PositionDetailModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,8 @@ export default function UserDashboard() {
   const [description, setDescription] = useState("");
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const [isPositionModalOpen, setIsPositionModalOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch portfolios
@@ -191,6 +194,17 @@ export default function UserDashboard() {
     setSelectedTransaction(transaction);
     setIsModalOpen(true);
   };
+
+  // Handler for clicking positions
+  const handlePositionClick = (symbol: string) => {
+    setSelectedSymbol(symbol);
+    setIsPositionModalOpen(true);
+  };
+
+  // Filter trades for selected symbol (from all transactions, not just recent)
+  const selectedSymbolTrades = selectedSymbol
+    ? transactions.filter(t => t.type === "trade" && t.symbol === selectedSymbol)
+    : [];
 
   return (
     <div className="p-6 space-y-6">
@@ -538,7 +552,8 @@ export default function UserDashboard() {
                     <div
                       key={position.symbol}
                       data-testid={`position-${position.symbol}`}
-                      className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                      className="flex items-center justify-between p-4 rounded-md border hover-elevate cursor-pointer"
+                      onClick={() => handlePositionClick(position.symbol)}
                     >
                       <div className="flex items-center gap-4">
                         <div className="flex items-center justify-center w-10 h-10 rounded-md bg-primary/10">
@@ -608,6 +623,14 @@ export default function UserDashboard() {
         transaction={selectedTransaction}
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
+      />
+
+      {/* Position Detail Modal */}
+      <PositionDetailModal
+        symbol={selectedSymbol}
+        trades={selectedSymbolTrades}
+        open={isPositionModalOpen}
+        onOpenChange={setIsPositionModalOpen}
       />
     </div>
   );
