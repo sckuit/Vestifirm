@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { User, InvitationCode, Transaction } from "@shared/schema";
 import MetricCard from "./MetricCard";
+import TransactionDetailModal from "./TransactionDetailModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,8 @@ export default function AdminDashboard() {
   const [newCode, setNewCode] = useState("");
   const [newRole, setNewRole] = useState<"admin" | "manager" | "user" | "invitee">("user");
   const [maxUses, setMaxUses] = useState("10");
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch all users
@@ -204,6 +207,31 @@ export default function AdminDashboard() {
     },
   ];
 
+  // Helper function for status badges
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "approved":
+        return <Badge variant="default" className="bg-green-600 hover:bg-green-700" data-testid="badge-status-approved">Approved</Badge>;
+      case "pending":
+        return <Badge variant="secondary" data-testid="badge-status-pending">Pending</Badge>;
+      case "rejected":
+        return <Badge variant="destructive" data-testid="badge-status-rejected">Rejected</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  // Handler for clicking transactions
+  const handleTransactionClick = (transaction: Transaction, event: React.MouseEvent) => {
+    // Prevent opening modal if user clicked on approve/reject buttons
+    const target = event.target as HTMLElement;
+    if (target.closest('button')) {
+      return;
+    }
+    setSelectedTransaction(transaction);
+    setIsModalOpen(true);
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div>
@@ -333,12 +361,14 @@ export default function AdminDashboard() {
                     <div
                       key={transaction.id}
                       data-testid={`pending-transaction-${transaction.id}`}
-                      className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                      className="flex items-center justify-between p-4 rounded-md border hover-elevate cursor-pointer"
+                      onClick={(e) => handleTransactionClick(transaction, e)}
                     >
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
                           <p className="font-medium">{transaction.userName}</p>
                           <Badge variant="outline" className="capitalize">{transaction.type}</Badge>
+                          {getStatusBadge(transaction.status)}
                         </div>
                         <p className="text-sm text-muted-foreground">{transaction.userEmail}</p>
                         <div className="flex items-center gap-4 mt-2 text-sm flex-wrap">
@@ -543,6 +573,13 @@ export default function AdminDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Transaction Detail Modal */}
+      <TransactionDetailModal
+        transaction={selectedTransaction}
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+      />
     </div>
   );
 }
