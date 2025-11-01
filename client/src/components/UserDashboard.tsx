@@ -6,6 +6,7 @@ import MetricCard from "./MetricCard";
 import TransactionTable from "./TransactionTable";
 import PortfolioChart from "./PortfolioChart";
 import TradeRequestDialog from "./TradeRequestDialog";
+import TransactionDetailModal from "./TransactionDetailModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ export default function UserDashboard() {
   const [amount, setAmount] = useState("");
   const [symbol, setSymbol] = useState("");
   const [description, setDescription] = useState("");
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch portfolios
@@ -168,6 +171,26 @@ export default function UserDashboard() {
     : [
         { date: "No data", value: 0 },
       ];
+
+  // Helper function for status badges
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "approved":
+        return <Badge variant="default" className="bg-green-600 hover:bg-green-700" data-testid="badge-status-approved">Approved</Badge>;
+      case "pending":
+        return <Badge variant="secondary" data-testid="badge-status-pending">Pending</Badge>;
+      case "rejected":
+        return <Badge variant="destructive" data-testid="badge-status-rejected">Rejected</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  // Handler for clicking transactions
+  const handleTransactionClick = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setIsModalOpen(true);
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -447,14 +470,15 @@ export default function UserDashboard() {
                       <div
                         key={trade.id}
                         data-testid={`recent-trade-${trade.id}`}
-                        className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                        className="flex items-center justify-between p-4 rounded-md border hover-elevate cursor-pointer"
+                        onClick={() => handleTransactionClick(trade)}
                       >
                         <div className="flex items-center gap-4 flex-1">
                           <div className={`flex items-center justify-center w-10 h-10 rounded-md ${trade.direction === "buy" ? "bg-primary/10" : "bg-secondary/10"}`}>
                             <BarChart3 className={`w-5 h-5 ${trade.direction === "buy" ? "text-primary" : "text-secondary"}`} />
                           </div>
                           <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <p className="font-semibold font-mono text-lg" data-testid={`text-trade-symbol-${trade.id}`}>
                                 {trade.symbol}
                               </p>
@@ -463,6 +487,7 @@ export default function UserDashboard() {
                                   {trade.direction}
                                 </Badge>
                               )}
+                              {getStatusBadge(trade.status)}
                             </div>
                             <div className="flex items-center gap-3 text-sm text-muted-foreground">
                               {trade.quantity && (
@@ -577,6 +602,13 @@ export default function UserDashboard() {
           </Card>
         </div>
       </div>
+
+      {/* Transaction Detail Modal */}
+      <TransactionDetailModal
+        transaction={selectedTransaction}
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+      />
     </div>
   );
 }
