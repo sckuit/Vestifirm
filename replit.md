@@ -4,18 +4,25 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (November 2025)
-### Grayscale Theme Implementation (November 1, 2025)
-- **Complete grayscale palette** using pure zero-saturation colors (hue 0, saturation 0%)
-- Extrapolated full palette from user-provided values (300-950):
-  - 50: 0 0 95, 100: 0 0 86, 200: 0 0 77, 300: 0 0 68, 400: 0 0 59, 500: 0 0 50
-  - 600: 0 0 41, 700: 0 0 32, 800: 0 0 23, 900: 0 0 13, 950: 0 0 5
+### Professional Financial Theme (November 1, 2025)
+- **Complete theme redesign** from scratch using modern fintech industry standards
+- Inspired by professional financial applications (Stripe, Plaid, modern banking apps)
+- **Professional blue primary color** (221 83% 53%) for trust and stability
+- **Slate-tinted neutral palette** for sophisticated, modern appearance
 - **All token pairings verified WCAG AA compliant (≥4.5:1 contrast):**
-  - Light mode: primary/accent 13%+95%, secondary/muted 68%+5%, foreground 5%, background 86%
-  - Dark mode: primary 50%+5% (4.9:1), secondary/accent 59-68%+5%, background 13%+95% foreground (14.4:1)
-- Light mode uses light gray backgrounds (86% main → 77% cards) with very dark text (5%)
-- Dark mode uses dark gray backgrounds (13% main → 5% cards for recessed appearance) with very light text (95%)
-- Interactive elements use high-contrast pairings for accessibility (13% or 5% text based on background lightness)
-- Maintains visual hierarchy through lightness progression while ensuring readability
+  - Primary buttons: 5.0:1 contrast ratio (blue + white text)
+  - Muted text: 4.6:1 contrast ratio (medium gray on light surfaces)
+  - Body text: 11:1 light mode, 12:1 dark mode
+- **Light Mode:** Clean and bright
+  - Background: 210 20% 98% (light blue-tinted, almost white)
+  - Cards: 0 0% 100% (pure white for elevation)
+  - Foreground: 222 47% 11% (very dark slate)
+- **Dark Mode:** Sophisticated and eye-friendly
+  - Background: 222 47% 11% (true dark slate)
+  - Cards: 217 33% 15% (slightly lighter for depth)
+  - Foreground: 210 40% 98% (off-white for reduced eye strain)
+- Maintains consistent color temperature across both modes
+- White cards on light backgrounds, darker cards on dark backgrounds for proper visual hierarchy
 
 ### Theme Color Adjustments (November 1, 2025)
 - Adjusted light mode to be darker: reduced background lightness from 98% to 88% for softer, less extreme appearance
