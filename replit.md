@@ -7,6 +7,9 @@ Vestifirm is an invitation-only financial portfolio tracking application for man
 ### Theme Color Adjustments (November 1, 2025)
 - Adjusted light mode to be darker: reduced background lightness from 98% to 88% for softer, less extreme appearance
 - Adjusted dark mode to be lighter: increased background lightness from 5% to 18% for more comfortable viewing
+- Increased card shadow intensity in both themes for enhanced depth perception:
+  - Light mode shadows: gradient from 0.08 to 0.35 opacity (increased from 0.05-0.25)
+  - Dark mode shadows: gradient from 0.25 to 0.5 opacity (balanced increase from original 0.3-0.7)
 - Maintained consistent visual hierarchy across all color tokens (background → cards → sidebar → inputs → borders)
 - Preserved WCAG AA text contrast ratios while achieving softer overall palette
 - Changes apply proportionally to all related variables for cohesive appearance
