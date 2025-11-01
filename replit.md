@@ -4,11 +4,19 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (November 2025)
+### Clickable Trading Positions with Position Detail Modal (November 1, 2025)
+- Made Trading Positions rows clickable to view detailed trade history per symbol
+- Created PositionDetailModal component showing all trades for a specific symbol
+- Modal displays: symbol name, summary statistics (total volume, average trade), and complete trade list
+- Each trade in modal shows: direction badge, status badge, quantity, price per share, date, total value
+- Trade filtering uses all transactions (not just recent) to show complete position history
+- Removed "Balance After" field from TransactionDetailModal for cleaner transaction details view
+
 ### Transaction Status Visibility and Detail Modal (November 1, 2025)
 - Added status badges to all transaction rows for all user types (approved=green, pending=gray, rejected=red)
 - Created TransactionDetailModal component showing comprehensive transaction details
 - Made all transaction rows clickable to open detail modal with full information
-- Modal displays: type, date, status, amount, balance after, trade details (symbol, direction, quantity, price), funding source, description, transaction ID
+- Modal displays: type, date, status, amount, trade details (symbol, direction, quantity, price), funding source, description, transaction ID
 - Extended status badges to UserDashboard Recent Trades section (all trades show green "Approved" badge)
 - Made Recent Trades rows clickable to open TransactionDetailModal
 - Extended status badges to AdminDashboard Pending Transactions tab (all show gray "Pending" badge)
