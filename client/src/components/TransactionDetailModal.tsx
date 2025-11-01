@@ -98,17 +98,6 @@ export default function TransactionDetailModal({
             </span>
           </div>
 
-          {/* Balance After */}
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Balance After</span>
-            <span className="font-mono" data-testid="text-balance-after">
-              ${parseFloat(transaction.balanceAfter).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
-          </div>
-
           {/* Trade-specific details */}
           {transaction.type === "trade" && (
             <>
