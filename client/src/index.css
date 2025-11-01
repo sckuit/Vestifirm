@@ -132,61 +132,61 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 140 8% 24%;
+  --background: 106 88% 24%;
 
-  --foreground: 140 8% 95%;
+  --foreground: 106 89% 95%;
 
-  --border: 140 8% 38%;
+  --border: 106 88% 42%;
 
-  --card: 140 8% 18%;
+  --card: 106 87% 15%;
 
-  --card-foreground: 140 8% 95%;
+  --card-foreground: 106 89% 95%;
 
-  --card-border: 140 8% 32%;
+  --card-border: 106 88% 33%;
 
-  --sidebar: 140 8% 20%;
+  --sidebar: 106 88% 24%;
 
-  --sidebar-foreground: 140 8% 86%;
+  --sidebar-foreground: 106 89% 86%;
 
-  --sidebar-border: 140 8% 32%;
+  --sidebar-border: 106 88% 42%;
 
-  --sidebar-primary: 145 65% 26%;
+  --sidebar-primary: 106 88% 42%;
 
-  --sidebar-primary-foreground: 145 65% 98%;
+  --sidebar-primary-foreground: 106 89% 95%;
 
-  --sidebar-accent: 140 8% 32%;
+  --sidebar-accent: 106 88% 33%;
 
-  --sidebar-accent-foreground: 140 8% 95%;
+  --sidebar-accent-foreground: 106 89% 95%;
 
-  --sidebar-ring: 145 65% 26%;
+  --sidebar-ring: 106 88% 42%;
 
-  --popover: 140 8% 18%;
+  --popover: 106 87% 15%;
 
-  --popover-foreground: 140 8% 95%;
+  --popover-foreground: 106 89% 95%;
 
-  --popover-border: 140 8% 38%;
+  --popover-border: 106 88% 42%;
 
-  --primary: 145 65% 26%;
+  --primary: 106 88% 42%;
 
-  --primary-foreground: 140 8% 95%;
+  --primary-foreground: 106 89% 95%;
 
-  --secondary: 140 8% 38%;
+  --secondary: 106 88% 42%;
 
-  --secondary-foreground: 140 8% 95%;
+  --secondary-foreground: 106 89% 95%;
 
-  --muted: 140 8% 32%;
+  --muted: 106 88% 33%;
 
-  --muted-foreground: 140 8% 67%;
+  --muted-foreground: 106 88% 68%;
 
-  --accent: 48 85% 60%;
+  --accent: 106 88% 51%;
 
-  --accent-foreground: 140 8% 10%;
+  --accent-foreground: 106 88% 6%;
 
-  --destructive: 0 72% 42%;
+  --destructive: 0 72% 50%;
 
-  --destructive-foreground: 140 8% 95%;
+  --destructive-foreground: 106 89% 95%;
 
-  --input: 140 8% 32%;
+  --input: 106 88% 33%;
   --ring: 145 65% 26%;
   --chart-1: 145 65% 48%;
   --chart-2: 142 70% 48%;
