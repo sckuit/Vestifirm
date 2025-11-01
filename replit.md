@@ -4,6 +4,13 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (November 2025)
+### Theme Color Adjustments (November 1, 2025)
+- Adjusted light mode to be darker: reduced background lightness from 98% to 88% for softer, less extreme appearance
+- Adjusted dark mode to be lighter: increased background lightness from 5% to 18% for more comfortable viewing
+- Maintained consistent visual hierarchy across all color tokens (background → cards → sidebar → inputs → borders)
+- Preserved WCAG AA text contrast ratios while achieving softer overall palette
+- Changes apply proportionally to all related variables for cohesive appearance
+
 ### Clickable Trading Positions with Position Detail Modal (November 1, 2025)
 - Made Trading Positions rows clickable to view detailed trade history per symbol
 - Created PositionDetailModal component showing all trades for a specific symbol
