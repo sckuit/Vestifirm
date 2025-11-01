@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { Transaction, User, AppSettings } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowDown, ArrowUp, TrendingUp, DollarSign } from "lucide-react";
 import { format } from "date-fns";
+import TransactionDetailModal from "./TransactionDetailModal";
 
 type EnrichedTransaction = Transaction & {
   ownerName?: string;
@@ -11,6 +13,8 @@ type EnrichedTransaction = Transaction & {
 };
 
 export default function AllTransactions() {
+  const [selectedTransaction, setSelectedTransaction] = useState<EnrichedTransaction | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   // Fetch current user to check role
   const { data: currentUser } = useQuery<User>({
     queryKey: ["/api/auth/me"],
@@ -45,9 +49,10 @@ export default function AllTransactions() {
     new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
   );
 
-  // Calculate summaries from actual transaction data (approved and pending separately)
+  // Calculate summaries from actual transaction data (approved, pending, exclude rejected)
   const approvedTransactions = transactions.filter(t => t.status === "approved");
   const pendingTransactions = transactions.filter(t => t.status === "pending");
+  const rejectedTransactions = transactions.filter(t => t.status === "rejected");
   
   const depositSummary = {
     approved: approvedTransactions
@@ -118,6 +123,24 @@ export default function AllTransactions() {
       default:
         return "text-foreground";
     }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "approved":
+        return <Badge variant="default" className="bg-green-600 hover:bg-green-700" data-testid="badge-status-approved">Approved</Badge>;
+      case "pending":
+        return <Badge variant="secondary" data-testid="badge-status-pending">Pending</Badge>;
+      case "rejected":
+        return <Badge variant="destructive" data-testid="badge-status-rejected">Rejected</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const handleTransactionClick = (transaction: EnrichedTransaction) => {
+    setSelectedTransaction(transaction);
+    setIsModalOpen(true);
   };
 
   return (
@@ -236,20 +259,22 @@ export default function AllTransactions() {
                 <div
                   key={transaction.id}
                   data-testid={`transaction-${transaction.id}`}
-                  className="flex items-center justify-between p-4 rounded-md border hover-elevate"
+                  className="flex items-center justify-between p-4 rounded-md border hover-elevate cursor-pointer"
+                  onClick={() => handleTransactionClick(transaction)}
                 >
                   <div className="flex items-center gap-4 flex-1">
                     <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted">
                       {getTransactionIcon(transaction.type)}
                     </div>
                     <div className="flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-medium capitalize">{transaction.type}</p>
                         {transaction.symbol && (
                           <Badge variant="outline" className="font-mono">
                             {transaction.symbol}
                           </Badge>
                         )}
+                        {getStatusBadge(transaction.status)}
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {format(new Date(transaction.transactionDate), "MMM d, yyyy 'at' h:mm a")}
@@ -302,6 +327,13 @@ export default function AllTransactions() {
           )}
         </CardContent>
       </Card>
+
+      {/* Transaction Detail Modal */}
+      <TransactionDetailModal
+        transaction={selectedTransaction}
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+      />
     </div>
   );
 }
