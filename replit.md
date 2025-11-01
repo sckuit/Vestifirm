@@ -4,19 +4,18 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (November 2025)
-### Complete Color Palette Extrapolation and WCAG AA Verification (November 1, 2025)
-- Extrapolated full color palette (50-950) from user's two anchor values:
-  - color-900: hsl(106 87 15) - darkest
-  - color-950: hsl(106 88 6) - near-black
-- Generated evenly-spaced palette maintaining consistent hue (106°) and high saturation (85-89%):
-  - 50: 106 85 95, 100: 106 89 86, 200: 106 88 77, 300: 106 88 68, 400: 106 88 59
-  - 500: 106 88 51, 600: 106 88 42, 700: 106 88 33, 800: 106 88 24, 900: 106 87 15, 950: 106 88 6
+### Grayscale Theme Implementation (November 1, 2025)
+- **Complete grayscale palette** using pure zero-saturation colors (hue 0, saturation 0%)
+- Extrapolated full palette from user-provided values (300-950):
+  - 50: 0 0 95, 100: 0 0 86, 200: 0 0 77, 300: 0 0 68, 400: 0 0 59, 500: 0 0 50
+  - 600: 0 0 41, 700: 0 0 32, 800: 0 0 23, 900: 0 0 13, 950: 0 0 5
 - **All token pairings verified WCAG AA compliant (≥4.5:1 contrast):**
-  - Light mode: primary/accent 24%+95% (5.6:1), secondary/muted 68%+15% (7.9:1)
-  - Dark mode: primary 51%+15% (7.1:1), accent 59%+15%, secondary 68%+15%, muted 24%+95% (5.6:1)
-- Light mode backgrounds use softer tones (86% main → 77% card) for comfortable viewing
-- Dark mode maintains inverted hierarchy (24% lighter bg → 15% darker card for recessed appearance)
-- Enhanced shadow gradients for depth perception: light 0.08→0.35, dark 0.25→0.5 opacity
+  - Light mode: primary/accent 13%+95%, secondary/muted 68%+5%, foreground 5%, background 86%
+  - Dark mode: primary 50%+5% (4.9:1), secondary/accent 59-68%+5%, background 13%+95% foreground (14.4:1)
+- Light mode uses light gray backgrounds (86% main → 77% cards) with very dark text (5%)
+- Dark mode uses dark gray backgrounds (13% main → 5% cards for recessed appearance) with very light text (95%)
+- Interactive elements use high-contrast pairings for accessibility (13% or 5% text based on background lightness)
+- Maintains visual hierarchy through lightness progression while ensuring readability
 
 ### Theme Color Adjustments (November 1, 2025)
 - Adjusted light mode to be darker: reduced background lightness from 98% to 88% for softer, less extreme appearance
