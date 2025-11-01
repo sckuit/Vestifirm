@@ -80,14 +80,14 @@
   --font-serif: Georgia, serif;
   --font-mono: IBM Plex Mono, Menlo, Monaco, "Courier New", monospace;
   --radius: .5rem;
-  --shadow-2xs: 0px 1px 2px 0px hsl(210 10% 10% / 0.05);
-  --shadow-xs: 0px 1px 2px 0px hsl(210 10% 10% / 0.06);
-  --shadow-sm: 0px 1px 2px 0px hsl(210 10% 10% / 0.05), 0px 1px 3px 0px hsl(210 10% 10% / 0.08);
-  --shadow: 0px 1px 3px 0px hsl(210 10% 10% / 0.1), 0px 1px 2px -1px hsl(210 10% 10% / 0.1);
-  --shadow-md: 0px 4px 6px -1px hsl(210 10% 10% / 0.1), 0px 2px 4px -2px hsl(210 10% 10% / 0.1);
-  --shadow-lg: 0px 10px 15px -3px hsl(210 10% 10% / 0.1), 0px 4px 6px -4px hsl(210 10% 10% / 0.1);
-  --shadow-xl: 0px 20px 25px -5px hsl(210 10% 10% / 0.1), 0px 8px 10px -6px hsl(210 10% 10% / 0.1);
-  --shadow-2xl: 0px 25px 50px -12px hsl(210 10% 10% / 0.25);
+  --shadow-2xs: 0px 1px 2px 0px hsl(210 10% 10% / 0.08);
+  --shadow-xs: 0px 1px 2px 0px hsl(210 10% 10% / 0.10);
+  --shadow-sm: 0px 1px 2px 0px hsl(210 10% 10% / 0.08), 0px 1px 3px 0px hsl(210 10% 10% / 0.12);
+  --shadow: 0px 1px 3px 0px hsl(210 10% 10% / 0.15), 0px 1px 2px -1px hsl(210 10% 10% / 0.15);
+  --shadow-md: 0px 4px 6px -1px hsl(210 10% 10% / 0.15), 0px 2px 4px -2px hsl(210 10% 10% / 0.15);
+  --shadow-lg: 0px 10px 15px -3px hsl(210 10% 10% / 0.15), 0px 4px 6px -4px hsl(210 10% 10% / 0.15);
+  --shadow-xl: 0px 20px 25px -5px hsl(210 10% 10% / 0.15), 0px 8px 10px -6px hsl(210 10% 10% / 0.15);
+  --shadow-2xl: 0px 25px 50px -12px hsl(210 10% 10% / 0.35);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
