@@ -2,18 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Color Palette - Extrapolated from color-900 and color-950 */
-/* --color-50: hsl(106 85 95); */
-/* --color-100: hsl(106 89 86); */
-/* --color-200: hsl(106 88 77); */
-/* --color-300: hsl(106 88 68); */
-/* --color-400: hsl(106 88 59); */
-/* --color-500: hsl(106 88 51); */
-/* --color-600: hsl(106 88 42); */
-/* --color-700: hsl(106 88 33); */
-/* --color-800: hsl(106 88 24); */
-/* --color-900: hsl(106 87 15); */
-/* --color-950: hsl(106 88 6); */
+/* Grayscale Palette - Pure Grayscale Theme */
+/* --color-50: hsl(0 0 95); */
+/* --color-100: hsl(0 0 86); */
+/* --color-200: hsl(0 0 77); */
+/* --color-300: hsl(0 0 68); */
+/* --color-400: hsl(0 0 59); */
+/* --color-500: hsl(0 0 50); */
+/* --color-600: hsl(0 0 41); */
+/* --color-700: hsl(0 0 32); */
+/* --color-800: hsl(0 0 23); */
+/* --color-900: hsl(0 0 13); */
+/* --color-950: hsl(0 0 5); */
 
 /* LIGHT MODE */
 :root {
@@ -27,67 +27,67 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 106 89% 86%;
+  --background: 0 0% 86%;
 
-  --foreground: 106 88% 15%;
+  --foreground: 0 0% 5%;
 
-  --border: 106 88% 68%;
+  --border: 0 0% 68%;
 
-  --card: 106 88% 77%;
+  --card: 0 0% 77%;
 
-  --card-foreground: 106 88% 15%;
+  --card-foreground: 0 0% 5%;
 
-  --card-border: 106 88% 68%;
+  --card-border: 0 0% 68%;
 
-  --sidebar: 106 88% 77%;
+  --sidebar: 0 0% 77%;
 
-  --sidebar-foreground: 106 88% 15%;
+  --sidebar-foreground: 0 0% 5%;
 
-  --sidebar-border: 106 88% 59%;
+  --sidebar-border: 0 0% 59%;
 
-  --sidebar-primary: 106 88% 24%;
+  --sidebar-primary: 0 0% 13%;
 
-  --sidebar-primary-foreground: 106 89% 95%;
+  --sidebar-primary-foreground: 0 0% 95%;
 
-  --sidebar-accent: 106 88% 68%;
+  --sidebar-accent: 0 0% 68%;
 
-  --sidebar-accent-foreground: 106 87% 15%;
+  --sidebar-accent-foreground: 0 0% 5%;
 
-  --sidebar-ring: 106 88% 24%;
+  --sidebar-ring: 0 0% 13%;
 
-  --popover: 106 88% 77%;
+  --popover: 0 0% 77%;
 
-  --popover-foreground: 106 87% 15%;
+  --popover-foreground: 0 0% 5%;
 
-  --popover-border: 106 88% 59%;
+  --popover-border: 0 0% 59%;
 
-  --primary: 106 88% 24%;
+  --primary: 0 0% 13%;
 
-  --primary-foreground: 106 89% 95%;
+  --primary-foreground: 0 0% 95%;
 
-  --secondary: 106 88% 68%;
+  --secondary: 0 0% 68%;
 
-  --secondary-foreground: 106 87% 15%;
+  --secondary-foreground: 0 0% 5%;
 
-  --muted: 106 88% 68%;
+  --muted: 0 0% 68%;
 
-  --muted-foreground: 106 87% 15%;
+  --muted-foreground: 0 0% 5%;
 
-  --accent: 106 88% 24%;
+  --accent: 0 0% 13%;
 
-  --accent-foreground: 106 89% 95%;
+  --accent-foreground: 0 0% 95%;
 
   --destructive: 0 72% 42%;
 
   --destructive-foreground: 0 72% 98%;
 
-  --input: 106 88% 59%;
-  --ring: 106 88% 24%;
-  --chart-1: 106 88% 24%;
-  --chart-2: 106 88% 33%;
-  --chart-3: 106 88% 42%;
-  --chart-4: 106 88% 51%;
-  --chart-5: 106 88% 59%;
+  --input: 0 0% 59%;
+  --ring: 0 0% 13%;
+  --chart-1: 0 0% 13%;
+  --chart-2: 0 0% 23%;
+  --chart-3: 0 0% 32%;
+  --chart-4: 0 0% 41%;
+  --chart-5: 0 0% 50%;
 
   --font-sans: IBM Plex Sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: Georgia, serif;
@@ -145,67 +145,67 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 106 88% 24%;
+  --background: 0 0% 13%;
 
-  --foreground: 106 89% 95%;
+  --foreground: 0 0% 95%;
 
-  --border: 106 88% 42%;
+  --border: 0 0% 41%;
 
-  --card: 106 87% 15%;
+  --card: 0 0% 5%;
 
-  --card-foreground: 106 89% 95%;
+  --card-foreground: 0 0% 95%;
 
-  --card-border: 106 88% 33%;
+  --card-border: 0 0% 32%;
 
-  --sidebar: 106 88% 24%;
+  --sidebar: 0 0% 13%;
 
-  --sidebar-foreground: 106 89% 86%;
+  --sidebar-foreground: 0 0% 86%;
 
-  --sidebar-border: 106 88% 42%;
+  --sidebar-border: 0 0% 41%;
 
-  --sidebar-primary: 106 88% 51%;
+  --sidebar-primary: 0 0% 50%;
 
-  --sidebar-primary-foreground: 106 87% 15%;
+  --sidebar-primary-foreground: 0 0% 5%;
 
-  --sidebar-accent: 106 88% 24%;
+  --sidebar-accent: 0 0% 13%;
 
-  --sidebar-accent-foreground: 106 89% 95%;
+  --sidebar-accent-foreground: 0 0% 95%;
 
-  --sidebar-ring: 106 88% 51%;
+  --sidebar-ring: 0 0% 50%;
 
-  --popover: 106 87% 15%;
+  --popover: 0 0% 5%;
 
-  --popover-foreground: 106 89% 95%;
+  --popover-foreground: 0 0% 95%;
 
-  --popover-border: 106 88% 42%;
+  --popover-border: 0 0% 41%;
 
-  --primary: 106 88% 51%;
+  --primary: 0 0% 50%;
 
-  --primary-foreground: 106 87% 15%;
+  --primary-foreground: 0 0% 5%;
 
-  --secondary: 106 88% 68%;
+  --secondary: 0 0% 68%;
 
-  --secondary-foreground: 106 87% 15%;
+  --secondary-foreground: 0 0% 5%;
 
-  --muted: 106 88% 24%;
+  --muted: 0 0% 13%;
 
-  --muted-foreground: 106 89% 95%;
+  --muted-foreground: 0 0% 95%;
 
-  --accent: 106 88% 59%;
+  --accent: 0 0% 59%;
 
-  --accent-foreground: 106 87% 15%;
+  --accent-foreground: 0 0% 5%;
 
   --destructive: 0 72% 50%;
 
-  --destructive-foreground: 106 89% 95%;
+  --destructive-foreground: 0 0% 95%;
 
-  --input: 106 88% 33%;
-  --ring: 106 88% 51%;
-  --chart-1: 106 88% 51%;
-  --chart-2: 106 88% 59%;
-  --chart-3: 106 88% 68%;
-  --chart-4: 106 88% 77%;
-  --chart-5: 106 88% 42%;
+  --input: 0 0% 32%;
+  --ring: 0 0% 50%;
+  --chart-1: 0 0% 50%;
+  --chart-2: 0 0% 59%;
+  --chart-3: 0 0% 68%;
+  --chart-4: 0 0% 77%;
+  --chart-5: 0 0% 41%;
 
   --shadow-2xs: 0px 1px 2px 0px hsl(210 10% 2% / 0.25);
   --shadow-xs: 0px 1px 2px 0px hsl(210 10% 2% / 0.3);
