@@ -142,7 +142,7 @@
 
   --card-foreground: 140 8% 95%;
 
-  --card-border: 140 8% 28%;
+  --card-border: 140 8% 32%;
 
   --sidebar: 140 8% 20%;
 
@@ -154,7 +154,7 @@
 
   --sidebar-primary-foreground: 145 65% 98%;
 
-  --sidebar-accent: 140 8% 28%;
+  --sidebar-accent: 140 8% 32%;
 
   --sidebar-accent-foreground: 140 8% 95%;
 
@@ -174,19 +174,19 @@
 
   --secondary-foreground: 140 8% 95%;
 
-  --muted: 140 8% 28%;
+  --muted: 140 8% 32%;
 
   --muted-foreground: 140 8% 67%;
 
   --accent: 48 85% 60%;
 
-  --accent-foreground: 140 8% 18%;
+  --accent-foreground: 140 8% 10%;
 
   --destructive: 0 72% 42%;
 
   --destructive-foreground: 140 8% 95%;
 
-  --input: 140 8% 28%;
+  --input: 140 8% 32%;
   --ring: 145 65% 26%;
   --chart-1: 145 65% 48%;
   --chart-2: 142 70% 48%;
