@@ -9,6 +9,11 @@ Vestifirm is an invitation-only financial portfolio tracking application for man
 - Created TransactionDetailModal component showing comprehensive transaction details
 - Made all transaction rows clickable to open detail modal with full information
 - Modal displays: type, date, status, amount, balance after, trade details (symbol, direction, quantity, price), funding source, description, transaction ID
+- Extended status badges to UserDashboard Recent Trades section (all trades show green "Approved" badge)
+- Made Recent Trades rows clickable to open TransactionDetailModal
+- Extended status badges to AdminDashboard Pending Transactions tab (all show gray "Pending" badge)
+- Made Pending Transactions rows clickable to open TransactionDetailModal with smart click handler
+- Smart click handler prevents modal from opening when clicking approve/reject buttons using event.target.closest('button')
 - Verified backend correctly excludes rejected transactions from balance calculations and analytics
 - Rejected transactions are displayed but don't affect balance or metrics calculations
 
