@@ -19,6 +19,7 @@ Vestifirm is an invitation-only financial portfolio tracking application for man
 - Added tradingEnabled field to users table schema (PostgreSQL)
 - Created PATCH /api/users/:id/toggle-trading endpoint (admin-only)
 - Updated GET /api/users and GET /api/auth/me to include tradingEnabled field
+- **Removed "Trade" option from generic Create Transaction modals**: Trade transactions should only be created via the dedicated "Request Trade" dialog which includes proper trade-specific fields (symbol, quantity, price per share, direction, funding source). The generic transaction modal in UserDashboard and ManagerPortfolio now only offers Deposit and Withdrawal options.
 
 ## Recent Changes (November 2025)
 ### Professional Financial Theme (November 1, 2025)

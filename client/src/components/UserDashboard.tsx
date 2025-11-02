@@ -240,7 +240,6 @@ export default function UserDashboard() {
                   <SelectContent>
                     <SelectItem value="deposit">Deposit</SelectItem>
                     <SelectItem value="withdrawal">Withdrawal</SelectItem>
-                    <SelectItem value="trade">Trade</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -256,18 +255,6 @@ export default function UserDashboard() {
                   onChange={(e) => setAmount(e.target.value)}
                 />
               </div>
-              {transactionType === "trade" && (
-                <div>
-                  <Label htmlFor="symbol">Stock Symbol</Label>
-                  <Input
-                    id="symbol"
-                    data-testid="input-symbol"
-                    placeholder="e.g., AAPL"
-                    value={symbol}
-                    onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-                  />
-                </div>
-              )}
               <div>
                 <Label htmlFor="description">Description (Optional)</Label>
                 <Input
@@ -282,7 +269,7 @@ export default function UserDashboard() {
                 className="w-full"
                 data-testid="button-create-transaction"
                 onClick={() => createTransactionMutation.mutate()}
-                disabled={!amount || (transactionType === "trade" && !symbol) || createTransactionMutation.isPending}
+                disabled={!amount || createTransactionMutation.isPending}
               >
                 Create Transaction
               </Button>

@@ -177,7 +177,6 @@ export default function ManagerPortfolio() {
                   <SelectContent>
                     <SelectItem value="deposit">Deposit</SelectItem>
                     <SelectItem value="withdrawal">Withdrawal</SelectItem>
-                    <SelectItem value="trade">Trade</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -194,19 +193,6 @@ export default function ManagerPortfolio() {
                   data-testid="input-amount"
                 />
               </div>
-
-              {transactionType === "trade" && (
-                <div>
-                  <Label htmlFor="symbol">Symbol</Label>
-                  <Input
-                    id="symbol"
-                    value={symbol}
-                    onChange={(e) => setSymbol(e.target.value)}
-                    placeholder="e.g., AAPL"
-                    data-testid="input-symbol"
-                  />
-                </div>
-              )}
 
               <div>
                 <Label htmlFor="description">Description (Optional)</Label>
