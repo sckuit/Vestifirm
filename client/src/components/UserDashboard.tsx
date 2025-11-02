@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Portfolio, Transaction, TradeSymbol } from "@shared/schema";
+import type { Portfolio, Transaction, TradeSymbol, User } from "@shared/schema";
 import MetricCard from "./MetricCard";
 import TransactionTable from "./TransactionTable";
 import PortfolioChart from "./PortfolioChart";
@@ -29,6 +29,11 @@ export default function UserDashboard() {
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [isPositionModalOpen, setIsPositionModalOpen] = useState(false);
   const { toast } = useToast();
+
+  // Fetch current user
+  const { data: user } = useQuery<User>({
+    queryKey: ["/api/auth/me"],
+  });
 
   // Fetch portfolios
   const { data: portfolios = [], isLoading: portfoliosLoading } = useQuery<Portfolio[]>({
@@ -284,7 +289,9 @@ export default function UserDashboard() {
             </div>
           </DialogContent>
         </Dialog>
-          <TradeRequestDialog currentBalance={analytics?.currentBalance || 0} />
+          {user?.tradingEnabled && (
+            <TradeRequestDialog currentBalance={analytics?.currentBalance || 0} />
+          )}
         </div>
       </div>
 
@@ -416,21 +423,23 @@ export default function UserDashboard() {
         {/* Stats Cards */}
         <div>
           <h2 className="text-xl font-semibold mb-4">Transaction Statistics</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card data-testid="card-approved-trades">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-                <CardTitle className="text-sm font-medium">Approved Trades</CardTitle>
-                <Activity className="w-4 h-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-semibold" data-testid="text-approved-trades-count">
-                  {analytics?.trades || 0}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Total completed trades
-                </p>
-              </CardContent>
-            </Card>
+          <div className={`grid grid-cols-1 ${user?.tradingEnabled ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
+            {user?.tradingEnabled && (
+              <Card data-testid="card-approved-trades">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+                  <CardTitle className="text-sm font-medium">Approved Trades</CardTitle>
+                  <Activity className="w-4 h-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold" data-testid="text-approved-trades-count">
+                    {analytics?.trades || 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Total completed trades
+                  </p>
+                </CardContent>
+              </Card>
+            )}
             
             <Card data-testid="card-pending-transactions">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
@@ -465,9 +474,10 @@ export default function UserDashboard() {
         </div>
 
         {/* Recent Trades */}
-        <div>
-          <h2 className="text-xl font-semibold mb-4">Recent Trades</h2>
-          <Card>
+        {user?.tradingEnabled && (
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Recent Trades</h2>
+            <Card>
             <CardContent className="p-6">
               {recentTrades.length === 0 ? (
                 <p className="text-muted-foreground text-center py-4" data-testid="text-no-recent-trades">
@@ -535,12 +545,14 @@ export default function UserDashboard() {
               )}
             </CardContent>
           </Card>
-        </div>
+          </div>
+        )}
 
         {/* Positions List */}
-        <div>
-          <h2 className="text-xl font-semibold mb-4">Trading Positions</h2>
-          <Card>
+        {user?.tradingEnabled && (
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Trading Positions</h2>
+            <Card>
             <CardContent className="p-6">
               {positionsList.length === 0 ? (
                 <p className="text-muted-foreground text-center py-4" data-testid="text-no-positions">
@@ -582,12 +594,14 @@ export default function UserDashboard() {
               )}
             </CardContent>
           </Card>
-        </div>
+          </div>
+        )}
 
         {/* Available Symbols List */}
-        <div>
-          <h2 className="text-xl font-semibold mb-4">Available Trading Symbols</h2>
-          <Card>
+        {user?.tradingEnabled && (
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Available Trading Symbols</h2>
+            <Card>
             <CardContent className="p-6">
               {tradeSymbols.length === 0 ? (
                 <p className="text-muted-foreground text-center py-4" data-testid="text-no-symbols">
@@ -615,7 +629,8 @@ export default function UserDashboard() {
               )}
             </CardContent>
           </Card>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Transaction Detail Modal */}

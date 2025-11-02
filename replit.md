@@ -4,6 +4,23 @@
 Vestifirm is an invitation-only financial portfolio tracking application for managing deposits, withdrawals, trades, and investments with comprehensive analytics. It features a role-based access control system (admin, manager, user, invitee) with invitation code-based registration and referral tracking. The platform aims to provide a data-intensive financial dashboard with a clear information hierarchy, professional aesthetics, and enterprise-grade reliability for tracking personal and managed portfolios.
 
 ## Recent Changes (November 2025)
+### Trading Activation System (November 2, 2025)
+- **Trading disabled by default** for all users (tradingEnabled = false)
+- **Admin-controlled activation**: Only admins can enable/disable trading per user via Users Management page
+- **Complete UI hiding**: When trading is disabled, users cannot see:
+  - Request Trade button (TradeRequestDialog)
+  - Approved Trades metric card
+  - Recent Trades section
+  - Trading Positions section
+  - Available Trading Symbols section
+- **Backend security**: Server validates tradingEnabled before accepting any trade requests (returns 403 if disabled)
+- **Admin toggle button**: Located in Users Management tab, clearly shows "Enable Trading" or "Disable Trading"
+- **Dynamic layout**: Dashboard grid adjusts from 3 columns to 2 columns when Approved Trades card is hidden
+- Added tradingEnabled field to users table schema (PostgreSQL)
+- Created PATCH /api/users/:id/toggle-trading endpoint (admin-only)
+- Updated GET /api/users and GET /api/auth/me to include tradingEnabled field
+
+## Recent Changes (November 2025)
 ### Professional Financial Theme (November 1, 2025)
 - **Complete theme redesign** from scratch using modern fintech industry standards
 - Inspired by professional financial applications (Stripe, Plaid, modern banking apps)

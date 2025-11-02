@@ -275,6 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: user.name,
         role: user.role,
         status: user.status,
+        tradingEnabled: user.tradingEnabled,
         referralCode: user.referralCode,
         referralPoints: user.referralPoints,
       });
@@ -433,6 +434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: u.name,
         role: u.role,
         status: u.status,
+        tradingEnabled: u.tradingEnabled,
         referralPoints: u.referralPoints,
         createdAt: u.createdAt,
       })));
@@ -537,6 +539,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: user!.name,
           role: user!.role,
           status: user!.status,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Toggle trading for user (Admin only)
+  app.patch("/api/users/:id/toggle-trading", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+
+      // Check if user exists
+      const existingUser = await storage.getUser(id);
+      if (!existingUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Toggle trading_enabled
+      const newTradingStatus = !existingUser.tradingEnabled;
+      const user = await storage.updateUser(id, {
+        tradingEnabled: newTradingStatus,
+      });
+
+      res.json({
+        message: `Trading ${newTradingStatus ? 'enabled' : 'disabled'} for user`,
+        user: {
+          id: user!.id,
+          email: user!.email,
+          name: user!.name,
+          tradingEnabled: user!.tradingEnabled,
         },
       });
     } catch (error: any) {
@@ -724,6 +757,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Type is required" });
       }
 
+      // Get the current user
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      // Validate trading is enabled for trade transactions
+      if (type === "trade" && !user.tradingEnabled) {
+        return res.status(403).json({ message: "Trading is not enabled for your account. Please contact an administrator." });
+      }
+
       // Validate trade-specific fields and calculate amount server-side
       let calculatedAmount: number;
       if (type === "trade") {
@@ -766,12 +810,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         calculatedAmount = amount;
       } else {
         return res.status(400).json({ message: "Invalid transaction type" });
-      }
-
-      // Get the current user to check their role
-      const user = await storage.getUser(req.session.userId!);
-      if (!user) {
-        return res.status(401).json({ message: "Unauthorized" });
       }
 
       // Calculate current balance from approved transactions only (server-side, never trust client)

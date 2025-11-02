@@ -471,6 +471,29 @@ export default function AdminDashboard() {
                         >
                           {user.status}
                         </Badge>
+                        <Button
+                          size="sm"
+                          variant={user.tradingEnabled ? "default" : "outline"}
+                          data-testid={`button-toggle-trading-${user.id}`}
+                          onClick={async () => {
+                            try {
+                              await apiRequest("PATCH", `/api/users/${user.id}/toggle-trading`);
+                              queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+                              toast({
+                                title: "Success",
+                                description: `Trading ${user.tradingEnabled ? 'disabled' : 'enabled'} for ${user.name}`,
+                              });
+                            } catch (error: any) {
+                              toast({
+                                title: "Error",
+                                description: error.message,
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                        >
+                          {user.tradingEnabled ? "Disable Trading" : "Enable Trading"}
+                        </Button>
                       </div>
                     </div>
                   ))}

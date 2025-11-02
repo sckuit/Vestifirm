@@ -12,6 +12,7 @@ export const users = pgTable("users", {
   referralCode: text("referral_code"),
   referralPoints: integer("referral_points").default(0).notNull(),
   status: text("status").default("active").notNull().$type<"active" | "pending" | "rejected">(),
+  tradingEnabled: boolean("trading_enabled").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
