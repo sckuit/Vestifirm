@@ -112,6 +112,27 @@ export default function UserManager() {
     },
   });
 
+  // Toggle trading mutation
+  const toggleTradingMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      return await apiRequest("PATCH", `/api/users/${userId}/toggle-trading`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "Trading status updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Approve/reject mutations
   const approveUserMutation = useMutation({
     mutationFn: async (userId: string) => {
@@ -228,6 +249,7 @@ export default function UserManager() {
             <th className="px-4 py-3 text-left text-sm font-medium">Email</th>
             <th className="px-4 py-3 text-left text-sm font-medium">Role</th>
             <th className="px-4 py-3 text-left text-sm font-medium">Status</th>
+            <th className="px-4 py-3 text-left text-sm font-medium">Trading</th>
             <th className="px-4 py-3 text-left text-sm font-medium">Created</th>
             <th className="px-4 py-3 text-right text-sm font-medium">Actions</th>
           </tr>
@@ -235,7 +257,7 @@ export default function UserManager() {
         <tbody>
           {users.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+              <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                 No users found
               </td>
             </tr>
@@ -253,6 +275,17 @@ export default function UserManager() {
                   <Badge variant={getStatusBadgeVariant(user.status)} data-testid={`badge-status-${user.id}`}>
                     {user.status}
                   </Badge>
+                </td>
+                <td className="px-4 py-3">
+                  <Button
+                    size="sm"
+                    variant={user.tradingEnabled ? "default" : "outline"}
+                    onClick={() => toggleTradingMutation.mutate(user.id)}
+                    disabled={toggleTradingMutation.isPending}
+                    data-testid={`button-toggle-trading-${user.id}`}
+                  >
+                    {user.tradingEnabled ? "Disable Trading" : "Enable Trading"}
+                  </Button>
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">
                   {format(new Date(user.createdAt), "MMM d, yyyy")}
