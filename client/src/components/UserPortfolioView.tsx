@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import type { Transaction, TradeSymbol, User } from "@shared/schema";
@@ -19,7 +19,25 @@ export default function UserPortfolioView() {
   const [isPositionModalOpen, setIsPositionModalOpen] = useState(false);
 
   // Extract userId from hash (format: #user-portfolio-{userId})
-  const urlUserId = window.location.hash.replace('#', '').split("user-portfolio-")[1] || "";
+  const [urlUserId, setUrlUserId] = useState(() => {
+    const hash = window.location.hash.replace('#', '');
+    return hash.split("user-portfolio-")[1] || "";
+  });
+
+  // Update userId when hash changes
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace('#', '');
+      const userId = hash.split("user-portfolio-")[1] || "";
+      setUrlUserId(userId);
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    // Also check on mount in case hash is already set
+    handleHashChange();
+
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   // Fetch user info
   const { data: user, isLoading: userLoading } = useQuery<User>({
