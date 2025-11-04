@@ -77,18 +77,6 @@ export default function UserPortfolioView() {
     queryKey: ["/api/trade-symbols"],
   });
 
-  // Debug logging
-  console.log("UserPortfolioView Debug:", {
-    urlUserId,
-    hasUser: !!user,
-    hasAnalytics: !!analytics,
-    userLoading,
-    transactionsLoading,
-    analyticsLoading,
-    user,
-    analytics
-  });
-
   // Recent transactions (last 5)
   const recentTransactions = [...transactions]
     .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime())
