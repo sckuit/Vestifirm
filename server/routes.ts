@@ -1286,6 +1286,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get single user by ID (admin/manager only)
+  app.get("/api/users/:userId", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { userId } = req.params;
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        status: user.status,
+        tradingEnabled: user.tradingEnabled,
+        referralPoints: user.referralPoints,
+        createdAt: user.createdAt,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Get specific user analytics (admin/manager only)
   app.get("/api/users/:userId/analytics", requireRole("admin", "manager"), async (req: Request, res: Response) => {
     try {
