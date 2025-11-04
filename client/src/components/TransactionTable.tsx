@@ -9,7 +9,7 @@ interface Transaction {
   type: "deposit" | "withdrawal" | "trade";
   symbol?: string;
   amount: number;
-  balance: number;
+  balanceAfter: string;
 }
 
 interface TransactionTableProps {
@@ -103,7 +103,7 @@ export default function TransactionTable({ transactions, title = "Recent Transac
                     })()}
                   </td>
                   <td className="py-3 px-4 text-sm font-mono tabular-nums text-right font-medium">
-                    ${transaction.balance.toLocaleString()}
+                    ${parseFloat(transaction.balanceAfter).toLocaleString()}
                   </td>
                 </tr>
               ))}
