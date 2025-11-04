@@ -108,6 +108,9 @@ function AppContent() {
     },
     onSuccess: () => {
       refetch();
+      setAppState("dashboard");
+      setCurrentPage("dashboard");
+      window.location.hash = "dashboard";
       toast({
         title: "Success",
         description: "Signed in successfully",
@@ -134,6 +137,9 @@ function AppContent() {
     },
     onSuccess: () => {
       refetch();
+      setAppState("dashboard");
+      setCurrentPage("dashboard");
+      window.location.hash = "dashboard";
       toast({
         title: "Success",
         description: "Account created successfully",
