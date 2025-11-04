@@ -38,7 +38,11 @@ interface User {
 
 function AppContent() {
   const [appState, setAppState] = useState<AppState>("landing");
-  const [currentPage, setCurrentPage] = useState("dashboard");
+  const [currentPage, setCurrentPage] = useState(() => {
+    // Initialize from hash if present, otherwise default to "dashboard"
+    const hash = window.location.hash.replace('#', '');
+    return hash || "dashboard";
+  });
   const [invitationCode, setInvitationCode] = useState<string>("");
   const { toast } = useToast();
 
@@ -56,6 +60,19 @@ function AppContent() {
       setAppState("landing");
     }
   }, [user, isLoading]);
+
+  // Listen for hash changes to sync currentPage
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash) {
+        setCurrentPage(hash);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   // Check invitation code mutation
   const checkCodeMutation = useMutation({
@@ -273,12 +290,17 @@ function AppContent() {
   }
 
   if (appState === "dashboard" && user) {
+    const handleNavigate = (page: string) => {
+      setCurrentPage(page);
+      window.location.hash = page;
+    };
+
     return (
       <DashboardLayout
         userRole={user.role}
         userName={user.name}
         currentPage={currentPage}
-        onNavigate={setCurrentPage}
+        onNavigate={handleNavigate}
         onLogout={handleLogout}
       >
         {renderDashboardContent()}
