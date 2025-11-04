@@ -1286,6 +1286,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get specific user analytics (admin/manager only)
+  app.get("/api/users/:userId/analytics", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { userId } = req.params;
+      
+      // Verify user exists
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const transactions = await storage.getUserTransactions(userId);
+      
+      // Separate approved and pending transactions
+      const approvedTransactions = transactions.filter(t => t.status === "approved");
+      const pendingTransactions = transactions.filter(t => t.status === "pending");
+      
+      // Calculate approved metrics
+      const deposits = approvedTransactions.filter(t => t.type === "deposit");
+      const withdrawals = approvedTransactions.filter(t => t.type === "withdrawal");
+      const trades = approvedTransactions.filter(t => t.type === "trade");
+      
+      const totalDeposits = deposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const totalWithdrawals = Math.abs(withdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
+      const approvedTrades = trades.reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+      
+      // Get current balance from most recent approved transaction
+      const sortedApproved = [...approvedTransactions].sort((a, b) => 
+        new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+      );
+      const currentBalance = sortedApproved.length > 0 ? parseFloat(sortedApproved[0].balanceAfter) : 0;
+      
+      // Calculate pending metrics
+      const pendingDeposits = pendingTransactions.filter(t => t.type === "deposit");
+      const pendingWithdrawals = pendingTransactions.filter(t => t.type === "withdrawal");
+      const pendingTrades = pendingTransactions.filter(t => t.type === "trade");
+      
+      const pendingDepositsAmount = pendingDeposits.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+      const pendingWithdrawalsAmount = Math.abs(pendingWithdrawals.reduce((sum, t) => sum + parseFloat(t.amount), 0));
+      const pendingTradesAmount = pendingTrades.reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+      
+      res.json({
+        portfolioCount: 1, // Simplified - using default portfolio
+        totalDeposits,
+        totalWithdrawals,
+        currentBalance,
+        balanceChangePercent: totalDeposits > 0 ? ((currentBalance - totalDeposits) / totalDeposits * 100) : 0,
+        totalTransactions: approvedTransactions.length,
+        pendingTransactions: pendingTransactions.length,
+        approvedTrades,
+        pendingDepositsCount: pendingDeposits.length,
+        pendingDepositsAmount,
+        pendingWithdrawalsCount: pendingWithdrawals.length,
+        pendingWithdrawalsAmount,
+        pendingTradesCount: pendingTrades.length,
+        pendingTradesAmount,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Get specific user transactions (admin/manager only)
+  app.get("/api/users/:userId/transactions", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+    try {
+      const { userId } = req.params;
+      
+      // Verify user exists
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const transactions = await storage.getUserTransactions(userId);
+      res.json(transactions);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Get admin financials data
   app.get("/api/analytics/financials", requireRole("admin"), async (req: Request, res: Response) => {
     try {

@@ -20,6 +20,7 @@ Key entities include Users (with roles: admin, manager, user, invitee), Invitati
 ### System Design Choices
 - **UI/UX:** Professional financial theme with a blue primary color and slate-tinted neutrals. WCAG AA compliant color tokens across light and dark modes. Dynamic UI adjustments (e.g., hiding trading-related elements when disabled).
 - **Trading Activation:** Trading is disabled by default and controlled by admins via the User Management page (dedicated Trading column with toggle buttons). This feature completely hides trading UI elements from disabled users and is enforced by backend security.
+- **User Portfolio View:** Admins and managers can click on any user row in the Financials page to view that user's complete portfolio (metrics, transactions, chart, positions). Includes dedicated backend endpoints for user-specific analytics and transactions with proper permission checks.
 - **Transaction Visibility:** Transaction rows across the application feature status badges (approved, pending, rejected) and are clickable to open a detailed modal with comprehensive information.
 - **Analytics:** Real-time, dynamic calculation of all metrics from the PostgreSQL database, including approved and pending amounts for deposits, withdrawals, and trades.
 - **Data Integrity:** Server-side validation for trade amounts and balances, never trusting client-supplied values.

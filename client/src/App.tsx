@@ -21,6 +21,7 @@ import ManagerPortfolio from "./components/ManagerPortfolio";
 import AccountSettings from "./components/AccountSettings";
 import InvitationCodeManagement from "./components/InvitationCodeManagement";
 import ReferralsPage from "./components/ReferralsPage";
+import UserPortfolioView from "./components/UserPortfolioView";
 
 type AppState = "landing" | "signin" | "signup" | "dashboard";
 type UserRole = "admin" | "manager" | "user" | "invitee";
@@ -178,6 +179,11 @@ function AppContent() {
     // Referrals page shared by all authenticated users
     if (currentPage === "referrals") {
       return <ReferralsPage />;
+    }
+
+    // User portfolio view (admin and manager only)
+    if (currentPage.startsWith("user-portfolio-") && (user.role === "admin" || user.role === "manager")) {
+      return <UserPortfolioView />;
     }
 
     // Admin-specific pages

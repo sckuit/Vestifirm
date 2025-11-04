@@ -10,6 +10,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { AppSettings } from "@shared/schema";
+import { useLocation } from "wouter";
 
 interface UserFinancial {
   userId: string;
@@ -50,6 +51,7 @@ export default function FinancialsPage() {
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [revenueRate, setRevenueRate] = useState("");
   const { toast } = useToast();
+  const [, navigate] = useLocation();
 
   const { data: financials, isLoading } = useQuery<FinancialsData>({
     queryKey: ["/api/analytics/financials"],
@@ -453,7 +455,14 @@ export default function FinancialsPage() {
                 {sortedUsers.map((user) => (
                   <tr 
                     key={user.userId} 
-                    className="border-b hover-elevate"
+                    className="border-b hover-elevate cursor-pointer"
+                    onClick={(e) => {
+                      // Prevent navigation if clicking on interactive elements
+                      const target = e.target as HTMLElement;
+                      if (!target.closest('button')) {
+                        window.location.hash = `user-portfolio-${user.userId}`;
+                      }
+                    }}
                     data-testid={`user-financial-${user.userId}`}
                   >
                     <td className="p-3">
