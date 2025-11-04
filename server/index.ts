@@ -27,6 +27,9 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ limit: '10mb', extended: false }));
 
+// Trust proxy - required for secure cookies behind Replit's reverse proxy
+app.set('trust proxy', 1);
+
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "vestifirm-secret-change-in-production",
