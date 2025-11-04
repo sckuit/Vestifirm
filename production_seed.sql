@@ -8,8 +8,8 @@
 -- ============================================================================
 -- 1. APP SETTINGS
 -- ============================================================================
--- Note: Query the dev database for current app_settings data and add manually if needed
--- The app will create default settings on first run if this table is empty
+INSERT INTO app_settings (id, app_name, tagline, contact_email, contact_phone, description, logo_url, platform_revenue_rate, updated_at) VALUES
+('dca53596-617f-4a00-97fa-9fdf074f527b', 'Vestifirm', 'Professional Portfolio Tracking', NULL, NULL, NULL, NULL, 2.50, '2025-10-30 03:35:55.606');
 
 -- ============================================================================
 -- 2. USERS
