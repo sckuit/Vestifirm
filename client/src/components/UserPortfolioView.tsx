@@ -22,19 +22,19 @@ export default function UserPortfolioView() {
   const urlUserId = window.location.hash.replace('#', '').split("user-portfolio-")[1] || "";
 
   // Fetch user info
-  const { data: user } = useQuery<User>({
-    queryKey: ["/api/users", urlUserId],
+  const { data: user, isLoading: userLoading } = useQuery<User>({
+    queryKey: [`/api/users/${urlUserId}`],
     enabled: !!urlUserId,
   });
 
   // Fetch user transactions
-  const { data: transactions = [] } = useQuery<Transaction[]>({
-    queryKey: ["/api/users", urlUserId, "transactions"],
+  const { data: transactions = [], isLoading: transactionsLoading } = useQuery<Transaction[]>({
+    queryKey: [`/api/users/${urlUserId}/transactions`],
     enabled: !!urlUserId,
   });
 
   // Fetch user analytics
-  const { data: analytics } = useQuery<{
+  const { data: analytics, isLoading: analyticsLoading } = useQuery<{
     portfolioCount: number;
     totalDeposits: number;
     totalWithdrawals: number;
@@ -50,7 +50,7 @@ export default function UserPortfolioView() {
     pendingTradesCount: number;
     pendingTradesAmount: number;
   }>({
-    queryKey: ["/api/users", urlUserId, "analytics"],
+    queryKey: [`/api/users/${urlUserId}/analytics`],
     enabled: !!urlUserId,
   });
 
@@ -158,8 +158,20 @@ export default function UserPortfolioView() {
     }
   };
 
-  if (!user) {
-    return <div className="p-6">Loading...</div>;
+  if (userLoading || transactionsLoading || analyticsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">Loading user portfolio...</div>
+      </div>
+    );
+  }
+
+  if (!user || !analytics) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">User not found</div>
+      </div>
+    );
   }
 
   return (
