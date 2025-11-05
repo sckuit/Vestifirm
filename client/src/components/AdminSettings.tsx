@@ -147,7 +147,7 @@ export default function AdminSettings() {
     <div className="p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-semibold mb-2">App Settings</h1>
-        <p className="text-muted-foreground">Configure your application settings and branding</p>
+        <p className="text-muted-foreground">Configure application-wide settings and branding</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -223,6 +223,9 @@ function AppContent() {
       if (currentPage === "invitation-codes") {
         return <InvitationCodeManagement />;
       }
+      if (currentPage === "app-settings") {
+        return <AdminSettings />;
+      }
       if (currentPage === "dashboard") {
         return <AdminDashboard />;
       }

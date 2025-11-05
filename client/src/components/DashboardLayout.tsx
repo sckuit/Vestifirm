@@ -76,9 +76,14 @@ export default function DashboardLayout({
     if (userRole === "admin") {
       baseItems.push(
         { title: "Financials", icon: DollarSign, url: "financials" },
-        { title: "Settings", icon: Settings, url: "settings" }
+        { title: "App Settings", icon: Settings, url: "app-settings" }
       );
     }
+
+    // Settings for all users (personal account settings)
+    baseItems.push(
+      { title: "Settings", icon: Settings, url: "settings" }
+    );
 
     return baseItems;
   };
