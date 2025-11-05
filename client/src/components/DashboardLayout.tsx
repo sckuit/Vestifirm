@@ -15,6 +15,7 @@ import {
   DollarSign,
   Menu,
   Ticket,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,7 +83,7 @@ export default function DashboardLayout({
 
     // Settings for all users (personal account settings)
     baseItems.push(
-      { title: "Settings", icon: Settings, url: "settings" }
+      { title: "Settings", icon: User, url: "settings" }
     );
 
     return baseItems;
