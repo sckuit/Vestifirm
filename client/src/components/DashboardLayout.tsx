@@ -104,6 +104,7 @@ export default function DashboardLayout({
                 src={appSettings.logoUrl}
                 alt="Logo"
                 className="max-w-full max-h-full object-contain"
+                data-testid="img-app-logo"
               />
             </div>
           ) : (

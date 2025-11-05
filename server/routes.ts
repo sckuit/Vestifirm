@@ -1089,6 +1089,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate favicons from uploaded logo
+  app.post("/api/settings/generate-favicons", requireRole("admin"), async (req: Request, res: Response) => {
+    try {
+      const { logoBase64 } = req.body;
+      
+      if (!logoBase64 || !logoBase64.startsWith('data:image/')) {
+        return res.status(400).json({ message: "Invalid logo data" });
+      }
+
+      // Extract base64 data
+      const base64Data = logoBase64.replace(/^data:image\/\w+;base64,/, '');
+      let buffer: Buffer;
+      
+      try {
+        buffer = Buffer.from(base64Data, 'base64');
+        
+        // Validate buffer size (max 5MB before processing)
+        if (buffer.length > 5 * 1024 * 1024) {
+          return res.status(400).json({ message: "Image too large (max 5MB)" });
+        }
+      } catch (error) {
+        return res.status(400).json({ message: "Invalid base64 data" });
+      }
+
+      // Dynamic import of sharp
+      const sharp = (await import('sharp')).default;
+
+      // Validate that sharp can process this image
+      try {
+        await sharp(buffer).metadata();
+      } catch (error) {
+        return res.status(400).json({ message: "Invalid image format" });
+      }
+
+      // Generate different favicon sizes
+      const sizes = [16, 32, 192, 512];
+      const faviconPromises = sizes.map(async (size) => {
+        const resizedBuffer = await sharp(buffer)
+          .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+          .png()
+          .toBuffer();
+        
+        const fs = await import('fs/promises');
+        const path = await import('path');
+        const faviconPath = path.join(process.cwd(), 'client', 'public', `favicon-${size}x${size}.png`);
+        await fs.writeFile(faviconPath, resizedBuffer);
+        return size;
+      });
+
+      await Promise.all(faviconPromises);
+
+      // Also create a standard favicon.ico (using 32x32)
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const favicon32Path = path.join(process.cwd(), 'client', 'public', 'favicon-32x32.png');
+      const faviconIcoPath = path.join(process.cwd(), 'client', 'public', 'favicon.ico');
+      await fs.copyFile(favicon32Path, faviconIcoPath);
+
+      res.json({ message: "Favicons generated successfully", sizes });
+    } catch (error: any) {
+      console.error('Favicon generation error:', error);
+      res.status(500).json({ message: `Failed to generate favicons: ${error.message}` });
+    }
+  });
+
   // ===== Analytics Routes =====
   
   // Get platform analytics (Admin only)

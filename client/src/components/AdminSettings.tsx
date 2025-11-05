@@ -96,13 +96,27 @@ export default function AdminSettings() {
 
     // Convert to base64
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const base64String = event.target?.result as string;
       setSettings(prev => ({ ...prev, logoUrl: base64String }));
-      toast({
-        title: "Logo uploaded",
-        description: "Logo preview updated. Click 'Save Changes' to apply.",
-      });
+      
+      // Generate favicons from the uploaded logo
+      try {
+        await apiRequest("POST", "/api/settings/generate-favicons", {
+          logoBase64: base64String
+        });
+        
+        toast({
+          title: "Logo uploaded",
+          description: "Logo and favicons updated. Click 'Save Changes' to apply.",
+        });
+      } catch (error: any) {
+        console.error('Favicon generation failed:', error);
+        toast({
+          title: "Logo uploaded",
+          description: "Logo preview updated. Favicon generation failed but you can still save.",
+        });
+      }
     };
     reader.onerror = () => {
       toast({
